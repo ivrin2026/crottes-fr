@@ -1,0 +1,33 @@
+# crottes.fr : le site, l'appli, l'IA et le compteur, dans un seul Worker Cloudflare.
+name = "crottes-fr"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Votre nom de domaine (il doit être géré par Cloudflare, voir le README)
+routes = [
+  { pattern = "crottes.fr", custom_domain = true },
+  { pattern = "www.crottes.fr", custom_domain = true },
+]
+
+# Le site et l'appli (fichiers statiques)
+[assets]
+directory = "./public/"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/stats"]
+
+# Le compteur d'installations et de visites.
+# Créez la base avec : npx wrangler d1 create crottes-stats
+# puis collez ici l'identifiant (database_id) qu'elle affiche.
+[[d1_databases]]
+binding = "DB"
+database_name = "crottes-stats"
+database_id = "A_REMPLACER"
+
+[vars]
+# Domaines autorisés à appeler l'IA, séparés par des virgules
+ALLOWED_ORIGINS = "https://crottes.fr,https://www.crottes.fr"
+
+# Deux secrets à régler (jamais dans ce fichier) :
+#   npx wrangler secret put ANTHROPIC_API_KEY   (clé de l'IA)
+#   npx wrangler secret put STATS_KEY           (mot de passe du tableau de bord /stats)

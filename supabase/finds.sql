@@ -71,5 +71,8 @@ drop policy if exists "finds photos suppression" on storage.objects;
 create policy "finds photos suppression" on storage.objects for delete to authenticated
   using (bucket_id = 'finds' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
 
+drop policy if exists "finds photos lecture" on storage.objects;
+create policy "finds photos lecture" on storage.objects for select using (bucket_id = 'finds'); -- nécessaire pour pouvoir supprimer
+
 alter publication supabase_realtime add table public.finds;
 select 'ok' as finds;

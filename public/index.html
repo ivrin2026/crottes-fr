@@ -38,6 +38,9 @@ nav .logo{font-family:"Titan One";font-size:22px;text-decoration:none;margin-rig
 nav .logo b{color:var(--yel);font-weight:400}
 nav a.l{text-decoration:none;font-weight:800;font-size:15px;padding:8px 0}
 nav a.l:hover{color:var(--yel)}
+nav{position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+[id]{scroll-margin-top:84px}
+@media(max-width:700px){nav{flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:8px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav .logo{font-size:19px;flex:none}nav a.l,nav .inst{flex:none;white-space:nowrap}[id]{scroll-margin-top:60px}}
 .hero{position:relative;background:linear-gradient(var(--sky),var(--bg) 92%);overflow:hidden}
 .hero svg.mt{position:absolute;inset:auto 0 0 0;width:100%;height:62%;pointer-events:none}
 .hgrid{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
@@ -142,7 +145,7 @@ nav a.l.on{color:var(--yel);text-decoration:underline;text-decoration-thickness:
 .fcats button{background:var(--card);color:var(--ink);border-color:var(--line);padding:6px 14px;font-size:14px}
 .fcats button[aria-pressed="true"]{background:var(--brown);color:#fff8e8;border-color:var(--brown)}
 .fgrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:clamp(18px,3vw,36px);align-items:start}
-.fbox{display:grid;gap:6px;background:var(--card);border:2px solid var(--brown);border-radius:20px;box-shadow:7px 7px 0 var(--brown);padding:16px;position:sticky;top:12px}
+.fbox{display:grid;gap:6px;background:var(--card);border:2px solid var(--brown);border-radius:20px;box-shadow:7px 7px 0 var(--brown);padding:16px;position:sticky;top:84px}
 .fbox h3{margin:0 0 4px}
 .fbox input,.fbox select,.fbox textarea{width:100%;font:inherit;padding:9px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .fbox button{margin-top:6px}
@@ -412,7 +415,7 @@ footer a{color:var(--yel)}
   <div class="wrap jobgrid">
     <div>
       <span class="sign">Offre d'emploi · CDI à vie</span>
-      <h2>Offrez-vous un vrai job de merde, pour une fois</h2>
+      <h2>Offrez-vous un vrai job de merde</h2>
       <p class="lede">Devenez contributeur actif de crottes.fr. Une crotte, une photo. C'est tout.</p>
       <a class="btn" href="#crottoscope">Je postule : je prends une photo</a>
     </div>

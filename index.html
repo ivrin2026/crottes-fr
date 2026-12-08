@@ -162,6 +162,7 @@ nav a.l.on{color:var(--yel);text-decoration:underline;text-decoration-thickness:
 .rform textarea{width:100%;font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .who{display:inline-flex;gap:6px;align-items:center;font-weight:800}
 .who img{width:20px;height:20px;border-radius:50%;margin:0}
+.who.founder{color:var(--brown)}.fbadge{background:var(--yel);color:var(--ink);font-size:11px;font-weight:800;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1.5px solid var(--brown)}
 .del{background:none;border:none;color:#b42318;text-decoration:underline;padding:0;font-size:13px;cursor:pointer}
 @media(max-width:820px){.fgrid{grid-template-columns:minmax(0,1fr)}.fbox{position:static}}
 .ioshelp{margin:0;background:var(--yel);color:var(--ink);padding:10px max(5vw,16px);font-size:15px}
@@ -442,7 +443,7 @@ footer a{color:var(--yel)}
     <p>Le site est jeune, comme une crotte du matin. Voici ce qui arrive :</p>
     <div class="sgrid">
       <div><b>La carte des crottes</b>Vos trouvailles ont déjà leur position GPS. Bientôt, toutes celles de la Crottosphère sur une carte, pour savoir où passent les chamois de votre vallée.</div>
-      <div><b>Les votes de la Crottosphère</b>Sur le forum, votez pour la bonne identification d'une photo et devenez Grand Crottologue de votre massif.</div>
+      <div><b>Les votes de la Crottosphère</b>Sur le forum, votez pour la bonne identification d'une photo et devenez Crottologue émérite de votre massif.</div>
       <div><b>La base qui grandit</b>Ajoutez des espèces, des photos de référence et vos anecdotes, relues par la communauté.</div>
     </div>
   </div>
@@ -691,7 +692,7 @@ if(STANDALONE){once("st_first","first_open");once("st_open","open_day",true)}els
 try{$("#gps").checked=localStorage.getItem("gps")!=="0";$("#gps").addEventListener("change",()=>localStorage.setItem("gps",$("#gps").checked?"1":"0"))}catch(e){}
 /* ---------- Quiz ---------- */
 const QPOOL=["chamois","renard","herisson","loutre","ragondin","vache","lapin","martre","cerf","sanglier","blaireau","chevreuil","fouine","lievre","ours","cheval"].filter(id=>PH[id]);
-const RANKS=[[0,"Stagiaire du caniveau"],[2,"Crottologue amateur"],[4,"Pisteur confirmé"],[5,"Grand Crottologue"]];
+const RANKS=[[0,"Stagiaire du caniveau"],[2,"Crottologue amateur"],[4,"Pisteur confirmé"],[5,"Crottologue émérite"]];
 let Q=null;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function qStart(){const ids=shuf(QPOOL).slice(0,5);Q={i:0,score:0,qs:ids.map(id=>({id,opts:shuf([id,...shuf(QPOOL.filter(x=>x!==id)).slice(0,2)])})),done:false};qRender()}
@@ -733,7 +734,7 @@ addEventListener("hashchange",route);
 
 /* ---------- Forum : la Crottosphère ---------- */
 const FCATS=[["deb","Débats"],["id","Identification"],["trouv","Trouvailles"],["anec","Anecdotes"],["hors","Hors-piste"]];
-let F={started:false,db:null,user:null,me:null,owner:false,cat:"",topics:[],open:null,unsubR:null,replies:[]};
+let F={founder:null,started:false,db:null,user:null,me:null,owner:false,cat:"",topics:[],open:null,unsubR:null,replies:[]};
 const fState=t=>{$("#fstate").textContent=t};
 $("#fcat").innerHTML=FCATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
 function renderCats(){$("#fcats").innerHTML=[["","Tous"],...FCATS].map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${F.cat===c[0]}">${c[1]}</button>`).join("");
@@ -742,7 +743,7 @@ renderCats();
 const fdate=t=>t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 const okImg=u=>typeof u==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
 async function names(ids){try{return F.user?await F.user.profiles([...new Set(ids.filter(Boolean))]):{}}catch(e){return{}}}
-function who(ps,id){const p=ps[id]||{};return `<span class="who">${p.avatarUrl?`<img src="${esc(p.avatarUrl)}" alt="">`:""}${esc(p.name||"Un crottologue")}</span>`}
+function who(ps,id){if(id&&id===F.founder)return `<span class="who founder">Le Grand Crottologue <span class="fbadge">Fondateur</span></span>`;const p=ps[id]||{};return `<span class="who">${p.avatarUrl?`<img src="${esc(p.avatarUrl)}" alt="">`:""}${esc(p.name||"Un crottologue")}</span>`}
 function shrink(file){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let q=.72,u=c.toDataURL("image/jpeg",q);while(u.length>200000&&q>.3){q-=.12;u=c.toDataURL("image/jpeg",q)}ok(u)};im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(file)})}
 async function renderTopics(){
   const L=F.topics.filter(t=>!F.cat||t.cat===F.cat);
@@ -771,6 +772,8 @@ async function forumInit(){
   F.db=db;F.user=user;
   if(user){const me=await user.me();F.me=me.id;F.owner=me.isOwner;const cw=await user.can("data.write");F.canWrite=cw!==false&&!!F.me}
   $("#fnew").hidden=!F.canWrite;
+  db.doc("meta/founder").onSnapshot(d=>{const v=d.exists?d.data().id:null;if(typeof v==="string"&&v!==F.founder){F.founder=v;renderTopics()}
+    if(F.owner&&F.me&&v!==F.me)db.doc("meta/founder").set({id:F.me}).catch(()=>{})},()=>{});
   const tm=setTimeout(()=>fState("Le forum met du temps à répondre…"),10000);
   db.collection("forum").orderBy("ts","desc").limit(200).onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(tm);fState(F.canWrite?"":"Vous pouvez lire le forum. Pour écrire, demandez un accès contributeur.")}
     F.topics=sn.docs.map(d=>({id:d.id,...d.data()})).filter(t=>typeof t.title==="string");

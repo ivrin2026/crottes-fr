@@ -228,9 +228,9 @@ footer a{color:var(--yel)}
 @media(max-width:820px){.hgrid,.two{grid-template-columns:minmax(0,1fr)}.hero svg.mt{height:35%}}
 @media(max-width:600px){.rrow,.ax{grid-template-columns:7em minmax(0,1fr) 5em;font-size:14px}nav a.l{font-size:14px}}
 .gmap{height:420px;border:3px solid var(--ink,#4a2e1b);border-radius:18px;margin:18px 0 10px;z-index:0}
-.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:12px}
-.gcard{background:#fff;border:2px solid #4a2e1b;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:90px}
-.gcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#efe3cf}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:12px}
+.ccard{background:#fff;border:2px solid #4a2e1b;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:90px}
+.ccard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#efe3cf}
 .gtxt{padding:10px 12px}.gtxt p{margin:6px 0}
 .gshare{margin-top:14px;padding:14px;border:2px dashed #4a2e1b;border-radius:14px;background:#fffdf6}
 .gshare h3{margin:0 0 6px}.gshare select,.gshare textarea{width:100%}
@@ -419,7 +419,7 @@ footer a{color:var(--yel)}
     <p class="lead">Toutes les photos partagées depuis le Crottoscope, avec l'avis de celui qui l'a trouvée et le verdict de l'IA. Pour ajouter la vôtre : prenez une photo, puis touchez « Publier » sous le résultat.</p>
     <div id="gmap" class="gmap" role="region" aria-label="Carte des trouvailles"></div>
     <p class="small" id="gstate" aria-live="polite">Ouverture de la galerie…</p>
-    <div class="ggrid" id="ggrid"></div>
+    <div class="cgrid" id="ggrid"></div>
   </div>
 </section>
 </main>

@@ -6,9 +6,10 @@
   const $ = s => document.querySelector(s);
   const G = { map: null, layer: null, rows: [], pseudos: {}, me: null, admin: false, started: false, sure: null };
   const url = path => sb.storage.from("finds").getPublicUrl(path).data.publicUrl;
-  const sp = id => (typeof A !== "undefined" ? A.find(a => a.id === id) : null);
+  const SP = () => window.CROTTES_A || [];
+  const sp = id => SP().find(a => a.id === id);
   const name = id => { const a = sp(id); return a ? a.n : ""; };
-  const e = s => (typeof esc === "function" ? esc(s) : String(s ?? ""));
+  const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fdate = d => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
   const POS = { exact: "position précise", approx: "position à 1 km près", none: "position cachée" };
 
@@ -46,7 +47,7 @@
   function panel(f) {
     if (!f || !f.blob) return "";
     if (f.shared) return `<div class="gshare done"><b>Publiée dans la galerie.</b> <a href="#carte">Voir la carte des crottes</a> <button type="button" class="linkbtn" data-gun="1">Retirer de la galerie</button></div>`;
-    const opts = (typeof A !== "undefined" ? A : []).filter(a => a.id !== "dahut").slice().sort((x, y) => x.n.localeCompare(y.n, "fr"))
+    const opts = SP().filter(a => a.id !== "dahut").slice().sort((x, y) => x.n.localeCompare(y.n, "fr"))
       .map(a => `<option value="${a.id}"${f.result && f.result.id === a.id ? "" : ""}>${e(a.n)}</option>`).join("");
     const pos = f.pos
       ? `<fieldset class="gpos"><legend>Sur la carte</legend>

@@ -21,8 +21,8 @@
   // ---------- Publication depuis le Crottoscope ----------
   async function share(f, o) {
     const uid = await session();
-    const path = `${uid}/${f.id}.jpg`;
-    const up = await sb.storage.from("finds").upload(path, f.blob, { contentType: "image/jpeg", upsert: true });
+    const path = `${uid}/${f.id}-${Date.now().toString(36)}.jpg`;
+    const up = await sb.storage.from("finds").upload(path, f.blob, { contentType: "image/jpeg" });
     if (up.error) throw up.error;
     const r = f.result || {};
     const verdict = { id: r.id || null, p: Math.round(r.p || 0), alts: (r.alts || []).slice(0, 3), indices: (r.indices || []).slice(0, 4), pas_crotte: !!r.pas_crotte };

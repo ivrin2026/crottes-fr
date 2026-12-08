@@ -408,9 +408,9 @@ footer a{color:var(--yel)}
         <select id="fcat"></select>
         <label class="f" for="fbody">Message</label>
         <textarea id="fbody" rows="5" maxlength="4000" required placeholder="Où, quand, taille, contenu visible…"></textarea>
-        <label class="f" for="fimg">Photo (facultatif)</label>
+        <label class="f" for="fimg">Photo (facultative : un débat en texte seul, c'est très bien aussi)</label>
         <input type="file" id="fimg" accept="image/*">
-        <button type="submit" id="fpost">Publier</button>
+        <button type="button" id="fpost">Publier</button>
         <p class="small">Votre nom s'affiche à côté de vos messages, qui sont visibles par les autres membres. Pas de localisation précise pour les espèces sensibles (loup, lynx, ours, loutre).</p>
       </form>
     </div>
@@ -732,7 +732,7 @@ function route(){
 addEventListener("hashchange",route);
 
 /* ---------- Forum : la Crottosphère ---------- */
-const FCATS=[["id","Identification"],["trouv","Trouvailles"],["anec","Anecdotes"],["hors","Hors-piste"]];
+const FCATS=[["deb","Débats"],["id","Identification"],["trouv","Trouvailles"],["anec","Anecdotes"],["hors","Hors-piste"]];
 let F={started:false,db:null,user:null,me:null,owner:false,cat:"",topics:[],open:null,unsubR:null,replies:[]};
 const fState=t=>{$("#fstate").textContent=t};
 $("#fcat").innerHTML=FCATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
@@ -750,12 +750,12 @@ async function renderTopics(){
   if(!L.length){$("#flist").innerHTML=`<p class="empty">${F.topics.length?"Rien dans cette catégorie pour l'instant.":"Aucun sujet pour l'instant. Lancez la première discussion de la Crottosphère !"}</p>`;return}
   const ps=await names(L.map(t=>t.author).concat(F.replies.map(r=>r.author)));
   const cn=Object.fromEntries(FCATS);
-  $("#flist").innerHTML=L.map(t=>{const open=F.open===t.id;return `<article class="topic"><button type="button" class="th" data-t="${esc(t.id)}" aria-expanded="${open}"><span class="tt">${esc(t.title)}</span><span class="tm">${esc(cn[t.cat]||"Divers")} · ${who(ps,t.author)} · ${fdate(t.ts)}</span></button>${open?`<div class="tbody"><p class="msg">${esc(t.body)}</p>${okImg(t.img)?`<img src="${t.img}" alt="Photo jointe au sujet">`:""}${(F.owner||t.author===F.me)?`<button type="button" class="del" data-dt="${esc(t.id)}">Supprimer ce sujet</button>`:""}<div>${F.replies.map(r=>`<div class="reply"><span class="tm">${who(ps,r.author)} · ${fdate(r.ts)}</span><p class="msg">${esc(r.body)}</p>${(F.owner||r.author===F.me)?`<button type="button" class="del" data-dr="${esc(r.id)}">Supprimer</button>`:""}</div>`).join("")||`<p class="small">Pas encore de réponse.</p>`}</div>${F.canWrite?`<form class="rform" data-rf="${esc(t.id)}"><label class="f" for="r-${esc(t.id)}">Répondre</label><textarea id="r-${esc(t.id)}" rows="3" maxlength="2000" required></textarea><button type="submit">Envoyer</button></form>`:""}</div>`:""}</article>`}).join("");
+  $("#flist").innerHTML=L.map(t=>{const open=F.open===t.id;return `<article class="topic"><button type="button" class="th" data-t="${esc(t.id)}" aria-expanded="${open}"><span class="tt">${esc(t.title)}</span><span class="tm">${esc(cn[t.cat]||"Divers")} · ${who(ps,t.author)} · ${fdate(t.ts)}</span></button>${open?`<div class="tbody"><p class="msg">${esc(t.body)}</p>${okImg(t.img)?`<img src="${t.img}" alt="Photo jointe au sujet">`:""}${(F.owner||t.author===F.me)?`<button type="button" class="del" data-dt="${esc(t.id)}">Supprimer ce sujet</button>`:""}<div>${F.replies.map(r=>`<div class="reply"><span class="tm">${who(ps,r.author)} · ${fdate(r.ts)}</span><p class="msg">${esc(r.body)}</p>${(F.owner||r.author===F.me)?`<button type="button" class="del" data-dr="${esc(r.id)}">Supprimer</button>`:""}</div>`).join("")||`<p class="small">Pas encore de réponse.</p>`}</div>${F.canWrite?`<form class="rform" data-rf="${esc(t.id)}"><label class="f" for="r-${esc(t.id)}">Répondre</label><textarea id="r-${esc(t.id)}" rows="3" maxlength="2000" required></textarea><button type="button">Envoyer</button></form>`:""}</div>`:""}</article>`}).join("");
   $("#flist").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>openTopic(F.open===b.dataset.t?null:b.dataset.t));
   $("#flist").querySelectorAll("[data-dt]").forEach(b=>b.onclick=async()=>{try{for(const r of F.replies)await F.db.doc(`forum/${b.dataset.dt}/replies/${r.id}`).delete();await F.db.doc("forum/"+b.dataset.dt).delete();openTopic(null)}catch(e){toast("Suppression impossible.")}});
   $("#flist").querySelectorAll("[data-dr]").forEach(b=>b.onclick=async()=>{try{await F.db.doc(`forum/${F.open}/replies/${b.dataset.dr}`).delete()}catch(e){toast("Suppression impossible.")}});
-  $("#flist").querySelectorAll("[data-rf]").forEach(f=>f.onsubmit=async ev=>{ev.preventDefault();const ta=f.querySelector("textarea"),bt=f.querySelector("button"),body=ta.value.trim().slice(0,2000);if(!body)return;bt.disabled=true;
-    try{await F.db.collection(`forum/${f.dataset.rf}/replies`).add({body,author:F.me,ts:Date.now()});ta.value=""}catch(e){toast(e&&e.code==="quota_exceeded"?"Le forum est plein, réessayez plus tard.":"Envoi impossible. Vérifiez vos droits sur la page.");if(e&&e.code==="invalid_argument"){F.canWrite=false;renderTopics()}}bt.disabled=false});
+  $("#flist").querySelectorAll("[data-rf]").forEach(f=>{f.onsubmit=ev=>ev.preventDefault();f.querySelector("button").onclick=async()=>{const ta=f.querySelector("textarea"),bt=f.querySelector("button"),body=ta.value.trim().slice(0,2000);if(!body)return;bt.disabled=true;
+    try{await F.db.collection(`forum/${f.dataset.rf}/replies`).add({body,author:F.me,ts:Date.now()});ta.value=""}catch(e){toast(e&&e.code==="quota_exceeded"?"Le forum est plein, réessayez plus tard.":"Envoi impossible. Vérifiez vos droits sur la page.");if(e&&e.code==="invalid_argument"){F.canWrite=false;renderTopics()}}bt.disabled=false}});
 }
 function openTopic(id){
   if(F.unsubR){F.unsubR();F.unsubR=null}
@@ -777,13 +777,14 @@ async function forumInit(){
     if(F.open&&!F.topics.some(t=>t.id===F.open))openTopic(null);else renderTopics()},
     e=>{clearTimeout(tm);fState("Le forum est indisponible pour le moment.")});
 }
-$("#fnew").onsubmit=async ev=>{ev.preventDefault();if(!F.db)return;
-  const title=$("#ftitle").value.trim().slice(0,120),body=$("#fbody").value.trim().slice(0,4000),cat=$("#fcat").value;if(!title||!body)return;
+$("#fnew").onsubmit=ev=>ev.preventDefault();
+$("#fpost").onclick=async()=>{if(!F.db)return;
+  const title=$("#ftitle").value.trim().slice(0,120),body=$("#fbody").value.trim().slice(0,4000),cat=$("#fcat").value;if(!title||!body){toast("Il faut un titre et un message.");return}
   const bt=$("#fpost");bt.disabled=true;bt.textContent="Envoi…";
   try{let img=null;const fl=$("#fimg").files[0];if(fl)img=await shrink(fl);
     const ref=await F.db.collection("forum").add({title,body,cat,author:F.me,ts:Date.now(),...(img?{img}:{})});
     $("#fnew").reset();F.cat="";renderCats();openTopic(ref.id);toast("Sujet publié !")}
-  catch(e){toast(e&&e.code==="quota_exceeded"?"Le forum est plein, réessayez plus tard.":"Publication impossible pour le moment.");if(e&&e.code==="invalid_argument"&&!$("#fimg").files[0]){F.canWrite=false;$("#fnew").hidden=true}}
+  catch(e){toast(e&&e.code==="quota_exceeded"?"Le forum est plein, réessayez plus tard.":"Publication impossible pour le moment"+(e&&e.code?" ("+e.code+")":"")+".");console.warn("forum",e)}
   bt.disabled=false;bt.textContent="Publier"};
 route();
 }

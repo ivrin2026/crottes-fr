@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>crottes.fr</title>
+<meta name="description" content="Prenez une crotte en photo, l'IA devine l'animal. Montagne, forêt, jardin. Marche hors ligne.">
+<meta name="theme-color" content="#4a2e1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta property="og:title" content="crottes.fr, un vrai site de merde pour une fois">
+<meta property="og:description" content="Prenez une crotte en photo, l'IA devine l'animal.">
+<meta property="og:image" content="icons/icon-512.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion potache, mais guide de terrain sérieux dans le fond
+   IDEA un panneau de sentier jaune + un carnet de naturaliste de la montagne
+   PICTURE le Crottoscope (l'outil photo) devant une silhouette de montagne, puis une règle des tailles
+   COLOUR brun crotte #4a2e1b dominant, jaune balisage #f4c430, neige #fffaf0, ciel #cfe6f2
+   TYPE Titan One + Nunito
+   LAYOUT titre + outil sur la bande montagne ; fiches en grille ; règle des tailles ; à venir ; pied */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#1a120c);--ink:light-dark(#2a1a0f,#f6ecdf);--soft:light-dark(#6b5444,#c8b39f);--brown:#4a2e1b;--yel:#f4c430;--sky:light-dark(#cfe6f2,#1f2c38);--card:light-dark(#ffffff,#2a1d14);--line:light-dark(#e6d9c8,#4a3828);--poo1:#7a4a26;--poo2:#3b2412}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Titan One",Nunito,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4.5vw,44px)}
+h3{font-size:22px}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{background:var(--brown);color:#fff8e8;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px max(5vw,16px)}
+nav .logo{font-family:"Titan One";font-size:22px;text-decoration:none;margin-right:auto}
+nav .logo b{color:var(--yel);font-weight:400}
+nav a.l{text-decoration:none;font-weight:800;font-size:15px;padding:8px 0}
+nav a.l:hover{color:var(--yel)}
+nav{position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+[id]{scroll-margin-top:84px}
+@media(max-width:700px){nav{flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:8px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav .logo{font-size:19px;flex:none}nav a.l,nav .inst{flex:none;white-space:nowrap}[id]{scroll-margin-top:60px}}
+.hero{position:relative;background:linear-gradient(var(--sky),var(--bg) 92%);overflow:hidden}
+.hero svg.mt{position:absolute;inset:auto 0 0 0;width:100%;height:62%;pointer-events:none}
+.hgrid{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.sign{display:inline-block;background:var(--yel);color:#2a1a0f;font-weight:800;padding:6px 14px 6px 12px;clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%);margin-bottom:16px;font-size:15px}
+.hero h1{font-size:clamp(40px,6.4vw,72px);color:var(--brown)}
+:root[data-theme=dark] .hero h1{color:var(--yel)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero h1{color:var(--yel)}}
+.hero p.lead{font-size:18px;max-width:34em;margin:16px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.facts span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.tool{background:var(--card);border:2px solid var(--brown);border-radius:22px;padding:clamp(16px,2.4vw,26px);box-shadow:8px 8px 0 var(--brown)}
+:root[data-theme=dark] .tool{border-color:var(--yel);box-shadow:8px 8px 0 #000}
+.tool h2{font-size:30px;display:flex;align-items:center;gap:10px}
+.drop{margin-top:14px;border:2px dashed var(--line);border-radius:16px;min-height:220px;display:grid;place-items:center;text-align:center;padding:16px;cursor:pointer;position:relative;overflow:hidden;background:color-mix(in srgb,var(--yel) 10%,transparent)}
+.drop.over{border-color:var(--yel)}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.drop .ph b{display:block;font-size:19px}
+.drop .ph small{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button,.btn{font:800 16px Nunito,sans-serif;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--brown);background:var(--yel);color:#2a1a0f;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+button:hover{filter:brightness(1.05)}button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2f8fd8;outline-offset:2px}
+button[disabled]{opacity:.55;cursor:wait}
+label.f{display:block;font-weight:800;font-size:14px;margin-top:12px}
+select,input[type=search],input[type=text]{font:16px Nunito,sans-serif;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.res{margin-top:16px;border-top:2px dotted var(--line);padding-top:14px}
+.res .who{display:flex;gap:14px;align-items:center}
+.res .who svg{flex:none;width:72px;height:52px}
+.res .name{font-family:"Titan One";font-size:28px;line-height:1.05}
+.meter{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--poo1),var(--yel));border-radius:99px;transition:width .8s}
+.alts{display:grid;gap:4px;margin:10px 0;font-size:15px}
+.alts div{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center}
+.alts span.b{height:8px;background:var(--line);border-radius:9px;position:relative;overflow:hidden;display:block}
+.alts span.b i{position:absolute;inset:0 auto 0 0;background:var(--soft)}
+.joke{background:color-mix(in srgb,var(--yel) 25%,transparent);border-radius:12px;padding:10px 12px;font-weight:600}
+.small{font-size:13px;color:var(--soft)}
+.sniff{display:flex;gap:10px;align-items:center;font-weight:800}
+.sniff i{width:22px;height:22px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brown);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.sniff i{animation:none}.meter i{transition:none}}
+details.key{margin-top:14px;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}
+details.key summary{font-weight:800;cursor:pointer;min-height:30px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:4px 12px}
+.fiches{background:var(--brown);color:#fff8e8}
+.fiches .top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.fiches .top p{margin:8px 0 0;max-width:40em;color:#ead9c4}
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filt input{max-width:240px;background:#fff8e8;color:#2a1a0f;border-color:transparent}
+.chip{min-height:40px;padding:6px 14px;border-radius:99px;background:transparent;color:#fff8e8;border:1.5px solid #ead9c4;font-size:15px}
+.chip[aria-pressed=true]{background:var(--yel);color:#2a1a0f;border-color:var(--yel)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px;scroll-margin-top:16px}
+.card.hl{outline:4px solid var(--yel)}
+.card header{display:flex;gap:12px;align-items:center}
+.pf{margin:-18px -18px 4px;position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:18px 18px 0 0;background:#3b2412}
+.pf img{width:100%;height:100%;object-fit:cover;display:block}
+.pf figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;font-size:13px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.pf figcaption a{color:#fff}
+.pf.none{display:grid;place-items:center;background:color-mix(in srgb,var(--yel) 22%,var(--card))}
+.pf.none svg{width:60%;height:auto}
+.pf.none figcaption{color:var(--ink);background:none}
+.res .who img.thumb{flex:none;width:72px;height:72px;object-fit:cover;border-radius:12px}
+.chipd{display:inline-flex;align-items:center;gap:6px}.chipd svg{width:22px;height:15px}
+.pf.dahut{background:linear-gradient(#cfe6f2,#fffaf0)}.pf.dahut svg{width:100%;height:100%}.pf.dahut figcaption{color:#2a1a0f}
+.art{background:var(--sky)}
+.art .lede{font-size:18px;max-width:46em}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:20px 0}
+.vs figure{margin:0;background:var(--card);border-radius:18px;overflow:hidden}
+.vs img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.vs figcaption{padding:8px 12px;font-size:14px}
+.cmp h3{margin-bottom:8px}
+@media(max-width:600px){.vs{grid-template-columns:minmax(0,1fr)}}
+.gaz{background:#fff200;color:#111}
+.gtop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;border-bottom:4px solid #111;padding-bottom:10px;margin-bottom:18px}
+.gaz h2{font-size:clamp(30px,5vw,46px);text-transform:uppercase;letter-spacing:-.01em}
+.gx{font-weight:800;font-size:14px}
+.ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gcard{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#111;background:#fff;border:3px solid #111;padding:14px;transition:transform .15s}
+.gcard:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 #111}
+.gcard b{font-family:"Titan One",sans-serif;font-weight:400;font-size:21px;line-height:1.1}
+.gcard.big{grid-row:span 2;background:#111;color:#fff200}
+.gcard.big b{font-size:30px}
+.gk{align-self:flex-start;background:#ff2d6f;color:#fff;font-weight:800;font-size:13px;padding:2px 8px;text-transform:uppercase}
+.quiz{background:var(--bg)}
+.qwrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:start}
+.qbox{background:var(--card);border:2px solid var(--brown);border-radius:20px;box-shadow:7px 7px 0 var(--brown);padding:16px}
+.qbox img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}
+.qopts{display:grid;gap:8px;margin-top:12px}
+.qopts button{background:var(--bg);color:var(--ink);border-color:var(--line);text-align:left}
+.qopts button.ok{background:#c9f0c1;border-color:#2d7a22;color:#1a3d14}
+.qopts button.ko{background:#ffd4d4;border-color:#b42318;color:#5c120c}
+.qmeta{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:8px}
+@media(max-width:820px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr))}.qwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.ggrid{grid-template-columns:minmax(0,1fr)}.gcard.big{grid-row:auto}}
+@media(prefers-reduced-motion:reduce){.gcard{transition:none}}
+.view[hidden]{display:none}
+nav a.l.on{color:var(--yel);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
+.forum{background:var(--bg)}
+.fcats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.fcats button{background:var(--card);color:var(--ink);border-color:var(--line);padding:6px 14px;font-size:14px}
+.fcats button[aria-pressed="true"]{background:var(--brown);color:#fff8e8;border-color:var(--brown)}
+.fgrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:clamp(18px,3vw,36px);align-items:start}
+.fbox{display:grid;gap:6px;background:var(--card);border:2px solid var(--brown);border-radius:20px;box-shadow:7px 7px 0 var(--brown);padding:16px;position:sticky;top:84px}
+.fbox h3{margin:0 0 4px}
+.fbox input,.fbox select,.fbox textarea{width:100%;font:inherit;padding:9px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.fbox button{margin-top:6px}
+.topic{background:var(--card);border:2px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.topic>button.th{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 14px;cursor:pointer}
+.topic>button.th:focus-visible{outline:3px solid var(--brown);outline-offset:-3px}
+.topic .tt{font-weight:800;font-size:17px;display:block}
+.topic .tm{font-size:13px;opacity:.75}
+.tbody{padding:0 14px 14px;border-top:1px dashed var(--line)}
+.tbody .msg{white-space:pre-wrap;overflow-wrap:anywhere}
+.tbody img{max-width:100%;max-height:420px;border-radius:12px;display:block;margin:10px 0}
+.reply{border-left:4px solid var(--line);padding:4px 0 4px 10px;margin:10px 0}
+.rform{display:grid;gap:6px;margin-top:10px}
+.rform textarea{width:100%;font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.who{display:inline-flex;gap:6px;align-items:center;font-weight:800}
+.who img{width:20px;height:20px;border-radius:50%;margin:0}
+.del{background:none;border:none;color:#b42318;text-decoration:underline;padding:0;font-size:13px;cursor:pointer}
+@media(max-width:820px){.fgrid{grid-template-columns:minmax(0,1fr)}.fbox{position:static}}
+.ioshelp{margin:0;background:var(--yel);color:var(--ink);padding:10px max(5vw,16px);font-size:15px}
+.card header svg{flex:none;width:86px;height:62px;background:color-mix(in srgb,var(--yel) 18%,transparent);border-radius:12px}
+.card .lat{font-style:italic;color:var(--soft);font-size:14px}
+.card .tag{display:inline-block;font-size:13px;font-weight:800;background:var(--sky);border-radius:99px;padding:2px 10px;margin-top:4px}
+.card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:15px}
+.card dt{font-weight:800;color:var(--soft)}
+.card dd{margin:0}
+.card .lol{margin-top:auto;border-top:2px dotted var(--line);padding-top:8px;font-size:15px}
+.empty{padding:24px;text-align:center;color:#ead9c4}
+.ruler .rows{display:grid;gap:6px;margin-top:20px}
+.rrow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:15px}
+.rrow .tr{position:relative;height:18px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/30))}
+.rrow .tr i{position:absolute;top:2px;bottom:2px;background:var(--poo1);border-radius:9px}
+.rrow .tr i::before{content:"";position:absolute;inset:0;border-radius:9px;background:linear-gradient(var(--poo1),var(--poo2))}
+.rrow .v{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.ax{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:10px;font-size:13px;color:var(--soft)}
+.ax div{display:flex;justify-content:space-between}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.tips li{margin-bottom:8px}
+.soon{background:var(--yel);color:#2a1a0f}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:20px}
+.sgrid div{background:#fff8e8;border-radius:16px;padding:16px;border:2px solid #2a1a0f}
+.sgrid b{font-family:"Titan One";font-weight:400;font-size:20px;display:block;margin-bottom:4px}
+.gps{display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600;font-size:15px}
+.gps input{width:22px;height:22px;accent-color:var(--brown)}
+.inst{min-height:38px;padding:6px 14px;font-size:14px}
+.finds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-top:16px}
+.find{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px}
+.find img{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.find .row{margin-top:6px}.find button{min-height:40px;padding:6px 12px;font-size:14px}
+.find .tag{display:inline-block;font-size:13px;font-weight:800;background:var(--sky);border-radius:99px;padding:2px 10px}
+.tag.ok{background:color-mix(in srgb,var(--yel) 45%,transparent)}
+.job{background:var(--brown);color:#fff8e8;border-top:6px dashed var(--yel)}
+.jobgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:start}
+.job .lede{font-size:19px;margin:12px 0 18px}
+.job .btn{display:inline-block;text-decoration:none;line-height:24px}
+.post{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;background:#fff8e8;color:#2a1a0f;border-radius:18px;padding:18px;border:2px solid #2a1a0f;box-shadow:6px 6px 0 var(--yel)}
+.post dt{font-weight:800}.post dd{margin:0}
+@media(max-width:820px){.jobgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.post{grid-template-columns:minmax(0,1fr)}.post dt{margin-top:6px}}
+footer{background:#2a1a0f;color:#ead9c4;font-size:14px}
+footer a{color:var(--yel)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1a0f;color:#fff8e8;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media(max-width:820px){.hgrid,.two{grid-template-columns:minmax(0,1fr)}.hero svg.mt{height:35%}}
+@media(max-width:600px){.rrow,.ax{grid-template-columns:7em minmax(0,1fr) 5em;font-size:14px}nav a.l{font-size:14px}}
+</style>
+</head>
+<body>
+<nav aria-label="Navigation">
+  <a class="logo" href="#top">crottes<b>.fr</b></a>
+  <a class="l" href="#top" data-v="accueil">Crottoscope</a>
+  <a class="l" href="#gazette" data-v="gazette">Gazette</a>
+  <a class="l" href="#quiz" data-v="quiz">Quiz</a>
+  <a class="l" href="#fiches" data-v="fiches">Fiches</a>
+  <a class="l" href="#forum" data-v="crottosphere">La Crottosphère</a>
+  <button id="install" class="inst" hidden>Installer l'appli</button>
+</nav>
+<p class="ioshelp" id="ioshelp" hidden>Sur iPhone : touchez le bouton <b>Partager</b> de Safari (le carré avec une flèche), puis <b>« Sur l'écran d'accueil »</b>.</p>
+
+<main class="view" data-v="accueil">
+<header class="hero band" id="top">
+  <svg class="mt" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb8c8"/><stop offset="1" stop-color="#c9d9e2"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5a40"/><stop offset="1" stop-color="#4a2e1b"/></linearGradient></defs>
+    <path d="M0 260 L140 120 L230 200 L360 60 L470 190 L560 130 L690 230 L820 90 L930 190 L1040 110 L1200 230 V400 H0Z" fill="url(#far)" opacity=".7"/>
+    <path d="M360 60 L395 100 L375 98 L360 115 L345 96 L325 100Z M820 90 L852 126 L832 122 L818 138 L806 120 L790 124Z" fill="#fff"/>
+    <path d="M0 330 C120 280 220 300 330 270 C450 236 540 300 660 286 C790 270 880 230 1000 250 C1090 264 1150 290 1200 280 V400 H0Z" fill="url(#near)" opacity=".35"/>
+    <path d="M0 370 C200 350 400 380 600 362 C800 345 1000 372 1200 356 V400 H0Z" fill="var(--bg)"/>
+  </svg>
+  <div class="wrap hgrid">
+    <div>
+      <span class="sign">Sentier des crottes · 0 h 05</span>
+      <h1>Un vrai site de merde, pour une fois</h1>
+      <p class="lead">En montagne, en forêt ou au fond du jardin, une crotte vous barre le chemin. Prenez-la en photo (pas en main), notre IA renifle pour vous et vous dit qui est passé avant vous. Les blagues sont nulles, les infos sont vérifiées.</p>
+      <div class="facts"><span id="nb">36 espèces</span><span>Montagne, forêt, jardin, bord de l'eau</span><span>Clé de détermination</span><span>Zéro odeur</span></div>
+    </div>
+
+    <section class="tool" id="crottoscope" aria-labelledby="ct">
+      <h2 id="ct">Le Crottoscope</h2>
+      <label class="drop" id="drop" for="file">
+        <span class="ph" id="ph"><b>Photographier la crotte</b><small>ou déposer une image ici. Mettez un objet à côté pour l'échelle (un bâton, une clé, un orteil propre).</small></span>
+      </label>
+      <input type="file" id="file" accept="image/*" capture="environment" hidden>
+      <details class="key" id="keybox">
+        <summary>Ajouter des indices (ça aide l'IA, et ça marche aussi sans photo)</summary>
+        <div class="kgrid">
+          <div><label class="f" for="kf">Forme</label><select id="kf"><option value="">Je ne sais pas</option><option value="billes">Petites billes / olives</option><option value="boudin">Boudin, saucisse</option><option value="torsade">Fine, torsadée, pointue</option><option value="molle">Molle, dans un petit trou</option></select></div>
+          <div><label class="f" for="kt">Longueur</label><select id="kt"><option value="">Je ne sais pas</option><option value="s">Moins de 2 cm</option><option value="m">2 à 8 cm</option><option value="l">Plus de 8 cm</option></select></div>
+          <div><label class="f" for="kc">Contenu visible</label><select id="kc"><option value="">Je ne sais pas</option><option value="herbe">Herbe fine, rien de visible</option><option value="poils">Poils, os, plumes</option><option value="fruits">Baies, graines, insectes</option></select></div>
+          <div><label class="f" for="kl">Où ?</label><select id="kl"><option value="">Je ne sais pas</option><option value="alpage">Alpage, pierrier</option><option value="foret">Forêt</option><option value="pierre">Posée bien en vue sur une pierre, une souche</option><option value="neige">Dans la neige</option><option value="jardin">Jardin, maison, grenier</option></select></div>
+        </div>
+      </details>
+      <label class="gps"><input type="checkbox" id="gps" checked> Enregistrer la position GPS de la trouvaille</label>
+      <div class="row">
+        <button id="go">Identifier</button>
+        <button class="alt" id="reset" type="button">Recommencer</button>
+      </div>
+      <div class="res" id="res" aria-live="polite" hidden></div>
+    </section>
+  </div>
+</header>
+
+<section class="band" id="trouvailles">
+  <div class="wrap">
+    <h2>Mes trouvailles</h2>
+    <p>Vos photos restent sur votre téléphone avec leur position, même en pleine montagne sans réseau. Dès que le réseau revient, l'IA les analyse toute seule. <span class="small" id="nfinds"></span></p>
+    <div class="finds" id="finds"></div>
+  </div>
+</section>
+
+<section class="band ruler" id="regle">
+  <div class="wrap two">
+    <div>
+      <h2>La règle de la crotte</h2>
+      <p>Longueur typique d'une crotte (ou d'un tronçon) en centimètres. La taille est le premier indice : une bille d'un centimètre, c'est un herbivore ; un boudin de 15 cm plein de poils, c'est un carnivore qui a bien mangé.</p>
+      <div class="ax" aria-hidden="true"><span></span><div><span>0</span><span>10</span><span>20</span><span>30 cm</span></div><span></span></div>
+      <div class="rows" id="rows"></div>
+      <p class="small">Valeurs indicatives, d'après les sources en bas de page. Marmotte, bouquetin, lagopède et chat : ordres de grandeur. Les espèces sans mesure fiable (castor, hermine, putois, animaux domestiques) ne sont pas sur la règle.</p>
+    </div>
+    <div>
+      <h2>Les règles d'or du crottologue</h2>
+      <ul class="tips">
+        <li><b>On prend en photo, on la met sur crottes.fr et on en parle.</b> Une crotte non partagée est une crotte perdue pour la science (et pour l'apéro).</li>
+        <li><b>On ne touche pas.</b> Les crottes de renard (et de chien) peuvent transmettre l'échinococcose alvéolaire, une maladie parasitaire grave. Photo oui, doigt non, et on se lave les mains.</li>
+        <li><b>On met une échelle.</b> Sans repère, une bille de chevreuil et un crottin de cerf se ressemblent beaucoup.</li>
+        <li><b>On regarde autour.</b> Une crotte posée bien en vue sur une pierre, c'est un message (renard, martre, loup) : les carnivores s'en servent pour marquer leur territoire.</li>
+        <li><b>On reste modeste.</b> Loup, gros chien et renard qui a mangé du chevreuil peuvent laisser des crottes très proches. Les spécialistes tranchent avec l'ADN. Si vous pensez avoir trouvé du loup, signalez-le à l'OFB plutôt que de le ramasser.</li>
+        <li><b>On ne dérange pas.</b> Une crotte fraîche veut dire que l'animal n'est pas loin. Restez sur le sentier, surtout l'hiver, quand chaque fuite coûte cher en énergie.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<main class="view" data-v="gazette" hidden>
+<section class="band gaz" id="gazette">
+  <div class="wrap">
+    <div class="gtop"><h2>La Gazette des crottes</h2><span class="gx">Exclusif · Révélations · 100 % vérifié</span></div>
+    <div class="ggrid">
+      <a class="gcard big" href="#f-loup"><span class="gk">Exclusif</span><b>Une crotte de loup sur le GR5 ?</b><span>Notre enquête choc : même les experts ont besoin d'une analyse ADN pour la distinguer de celle d'un gros chien.</span></a>
+      <a class="gcard" href="#f-herisson"><span class="gk">Révélation</span><b>Le hérisson crotte des paillettes : la vérité</b><span>Ce sont les carapaces de scarabées qui brillent.</span></a>
+      <a class="gcard" href="#mouton-chevre"><span class="gk">Polémique</span><b>Mouton ou chèvre ? Le match qui divise</b><span>Spoiler : même les guides spécialisés hésitent.</span></a>
+      <a class="gcard" href="#f-marmotte"><span class="gk">Scandale</span><b>La marmotte mange ses propres crottes</b><span>Et c'est pour mieux digérer. On appelle ça la caecotrophie.</span></a>
+      <a class="gcard" href="#f-loutre"><span class="gk">Insolite</span><b>La seule crotte qui sent le jasmin</b><span>Les naturalistes reniflent les épreintes de loutre avec plaisir.</span></a>
+      <a class="gcard" href="#f-blaireau"><span class="gk">Intimité</span><b>Le blaireau, ce maniaque qui creuse ses toilettes</b><span>Une dizaine de petits trous par latrine. Propre.</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="band art" id="mouton-chevre">
+  <div class="wrap">
+    <h2>Mouton ou chèvre ? Le match des petites billes</h2>
+    <p class="lede">Verdict d'abord : leurs crottes sont presque identiques. Petites billes ovales, brunes à noires, fermes. Même les guides spécialisés concluent qu'il n'y a « pas beaucoup de différence ». Voici quand même de quoi briller en rando.</p>
+    <div class="vs">
+      <figure><img src="img/mouton.jpg" alt="Crottes de mouton dans l'herbe" loading="lazy"><figcaption><b>Mouton</b> · <a href="https://www.inaturalist.org/photos/178559597">Photo Jenny Saito</a>, CC BY, via iNaturalist</figcaption></figure>
+      <figure><img src="img/chevre.jpg" alt="Crottes de chèvre sur des cailloux" loading="lazy"><figcaption><b>Chèvre</b> · <a href="https://www.inaturalist.org/photos/2392939">Photo Tony Wills</a>, CC BY-SA, via iNaturalist</figcaption></figure>
+    </div>
+    <div class="two cmp">
+      <div>
+        <h3>Ce qui peut aider</h3>
+        <ul class="tips">
+          <li><b>Le menu.</b> Le mouton est un brouteur d'herbe, la chèvre grignote plutôt feuilles, arbustes et ronces. Billes en pleine prairie : plutôt mouton. Billes au milieu des broussailles et des rochers : plutôt chèvre.</li>
+          <li><b>La tenue.</b> Les crottes de chèvre sont souvent des billes bien séparées, chacune tombée seule. Celles du mouton se défont facilement.</li>
+          <li><b>Le contexte.</b> Cloches, clôtures, berger, patou : le troupeau vous dira qui c'est bien mieux que les crottes.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ce qui ne marche pas</h3>
+        <ul class="tips">
+          <li><b>La couleur.</b> Brun, vert ou noir, ça dépend de ce qu'ils ont mangé et de la fraîcheur, pas de l'espèce.</li>
+          <li><b>La taille.</b> Dans les deux cas, autour du centimètre. Chamois, bouquetin et chevreuil font pareil, d'où les erreurs fréquentes en montagne.</li>
+          <li><b>La certitude.</b> Pour savoir vraiment qui a mangé quoi, les chercheurs analysent l'ADN des crottes au labo. À l'œil, on reste dans le « probablement ».</li>
+        </ul>
+      </div>
+    </div>
+    <p class="small">Sources : <a href="https://a-z-animals.com/blog/goat-poop-everything-youve-ever-wanted-to-know">A-Z Animals, crottes de chèvre</a> · <a href="https://a-z-animals.com/blog/sheep-poop-everything-youve-ever-wanted-to-know/">A-Z Animals, crottes de mouton</a> · <a href="https://mammal.org.uk/identify-poo">Mammal Society</a> · <a href="https://blog.creamontblanc.org/wp-content/uploads/2023/08/CREA_protocole_crotte_aout2023.pdf">CREA Mont-Blanc, protocole HerbiLand</a></p>
+  </div>
+</section>
+
+</main>
+
+<main class="view" data-v="quiz" hidden>
+<section class="band quiz" id="quiz">
+  <div class="wrap qwrap">
+    <div>
+      <h2>Le quiz du crottologue</h2>
+      <p>Cinq vraies photos de crottes, trois réponses possibles. Combien en reconnaîtrez-vous ?</p>
+      <p class="small" id="qbest"></p>
+    </div>
+    <div class="qbox" id="qbox" aria-live="polite"></div>
+  </div>
+</section>
+
+</main>
+
+<main class="view" data-v="fiches" hidden>
+<section class="fiches band" id="fiches">
+  <div class="wrap">
+    <div class="top">
+      <div><h2>Les fiches crottes</h2><p>Des crêtes au potager : de la bille de chamois au boudin de loup, en passant par les paillettes du hérisson. Toutes les photos sont de vraies crottes, observées et identifiées par la communauté iNaturalist. Les chasseurs ont même un vocabulaire pour ça : fumées, moquettes, laissées…</p></div>
+      <div class="filt">
+        <input type="search" id="q" placeholder="Chercher un animal" aria-label="Chercher un animal">
+        <button class="chip" data-f="tous" aria-pressed="true">Tous</button>
+        <button class="chip" data-f="montagne" aria-pressed="false">Montagne</button>
+        <button class="chip" data-f="foret" aria-pressed="false">Forêt</button>
+        <button class="chip" data-f="jardin" aria-pressed="false">Jardin</button>
+        <button class="chip" data-f="eau" aria-pressed="false">Bord de l'eau</button>
+        <button class="chip chipd" data-f="dahut" aria-pressed="false"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14 L22 4" stroke="currentColor" stroke-width="1.5"/><ellipse cx="11" cy="8" rx="5" ry="2.6" transform="rotate(-27 11 8)" fill="currentColor"/><path d="M15 5 l2 -4 M16 6 l3 -3" stroke="currentColor" stroke-width="1.4"/></svg>Dahut</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+</main>
+
+<main class="view" data-v="crottosphere" hidden>
+<section class="band forum" id="forum">
+  <div class="wrap">
+    <span class="sign">Forum · ouvert à tous les crottologues</span>
+    <h2>La Crottosphère</h2>
+    <p class="lead">Le forum de crottes.fr. Montrez vos trouvailles, demandez de l'aide pour une identification, racontez vos plus belles rencontres. Ici on parle de crottes, on n'en dit pas : restez aimables.</p>
+    <div class="fcats" id="fcats" role="group" aria-label="Catégories"></div>
+    <div class="fgrid">
+      <div>
+        <p class="small" id="fstate" aria-live="polite">Ouverture du forum…</p>
+        <div id="flist"></div>
+      </div>
+      <form class="fbox" id="fnew" hidden>
+        <h3>Nouveau sujet</h3>
+        <label class="f" for="ftitle">Titre</label>
+        <input id="ftitle" maxlength="120" required placeholder="Ex. : Crotte torsadée sur un rocher à 2 000 m">
+        <label class="f" for="fcat">Catégorie</label>
+        <select id="fcat"></select>
+        <label class="f" for="fbody">Message</label>
+        <textarea id="fbody" rows="5" maxlength="4000" required placeholder="Où, quand, taille, contenu visible…"></textarea>
+        <label class="f" for="fimg">Photo (facultatif)</label>
+        <input type="file" id="fimg" accept="image/*">
+        <button type="submit" id="fpost">Publier</button>
+        <p class="small">Votre nom s'affiche à côté de vos messages, qui sont visibles par les autres membres. Pas de localisation précise pour les espèces sensibles (loup, lynx, ours, loutre).</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="band job" id="emploi">
+  <div class="wrap jobgrid">
+    <div>
+      <span class="sign">Offre d'emploi · CDI à vie</span>
+      <h2>Offrez-vous un vrai job de merde</h2>
+      <p class="lede">Devenez contributeur actif de crottes.fr. Une crotte, une photo. C'est tout.</p>
+      <a class="btn" href="#crottoscope">Je postule : je prends une photo</a>
+    </div>
+    <dl class="post">
+      <dt>Poste</dt><dd>Crottologue de terrain, H/F/dahut</dd>
+      <dt>Missions</dt><dd>Repérer les crottes, les photographier avec un objet pour l'échelle, les envoyer au Crottoscope, en parler autour de vous.</dd>
+      <dt>Profil</dt><dd>Bon œil, nez solide, aucun diplôme requis. Débutants acceptés, même ceux qui ont déjà tenu le sac pour la chasse au dahut.</dd>
+      <dt>Lieu</dt><dd>Montagne, forêt, jardin, bord de l'eau. Télétravail impossible.</dd>
+      <dt>Horaires</dt><dd>Quand ça vous prend.</dd>
+      <dt>Rémunération</dt><dd>La gloire, l'estime des naturalistes et des chaussures parfois sales. Bénévole, donc.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="soon band" id="bientot">
+  <div class="wrap">
+    <h2>Bientôt sur crottes.fr</h2>
+    <p>Le site est jeune, comme une crotte du matin. Voici ce qui arrive :</p>
+    <div class="sgrid">
+      <div><b>La carte des crottes</b>Vos trouvailles ont déjà leur position GPS. Bientôt, toutes celles de la Crottosphère sur une carte, pour savoir où passent les chamois de votre vallée.</div>
+      <div><b>Les votes de la Crottosphère</b>Sur le forum, votez pour la bonne identification d'une photo et devenez Grand Crottologue de votre massif.</div>
+      <div><b>La base qui grandit</b>Ajoutez des espèces, des photos de référence et vos anecdotes, relues par la communauté.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p><b>crottes.fr</b>, le guide de terrain qui ne sent rien. Vos photos et positions restent sur votre appareil ; seule la photo à analyser (et sa position approximative) est envoyée à l'IA. L'IA donne une hypothèse, pas un diagnostic : ne vous fiez pas qu'à elle pour une déclaration officielle.</p>
+    <p>Sources : <a href="https://www.pronatura.ch/sites/pronatura.ch/files/2019-11/boite_memory_crottes_.pdf">Pro Natura, memory des crottes</a> · <a href="https://cdnfiles2.biolovision.net/www.faune-alsace.org/userfiles/gepma/carnivores/IndicespresenceLOUPGEPMA.pdf">GEPMA, indices loup</a> · <a href="https://cdnfiles1.biolovision.net/www.faune-alsace.org/userfiles/gepma/carnivores/IndicespresenceLYNXGEPMA.pdf">GEPMA, indices lynx</a> · <a href="https://cdnfiles1.biolovision.net/www.faune-rhone.org/userfiles/Documents/AtlasMammif/savouresoubeletfichesterrainpetitscarnivores.pdf">Faune Rhône, petits carnivores</a> · <a href="https://cdnfiles1.biolovision.net/www.faune-france.org/userfiles/Fientescrotteslaissesmiroirsmoquettesfumesetautrespreintes.pdf">Faune France, vocabulaire des crottes</a> · <a href="https://www.discoverwildlife.com/animal-facts/animal-id/how-to-identify-animal-droppings/">Discover Wildlife</a> · <a href="https://www.echosciences-grenoble.fr/uploads/attachment/attached_file/23342826/CANVA_-_Bouquetins_vs_Chamois.pdf">Bouquetins vs chamois</a> · <a href="https://mammal.org.uk/identify-poo">Mammal Society</a> · <a href="https://ptes.org/wp-content/uploads/2020/08/droppings-updated.pdf">PTES</a> · <a href="https://frene.org/wp-content/uploads/2026/01/Fiche-didentification-2025.pdf">FRENE, fiche hérisson</a> · <a href="https://www.consoglobe.com/?p=10436396">consoGlobe, loir et rongeurs</a>. Photos des fiches : observateurs <a href="https://www.inaturalist.org">iNaturalist</a> (crédit et licence sur chaque photo ; CC BY-NC = usage non commercial)</p>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const A=[
+{id:"chamois",h:"montagne",n:"Chamois",lat:"Rupicapra rupicapra",d:"herbivore",mot:"crottes",shape:"billes",len:[1,1.5],taille:"Environ 1 à 1,5 cm",forme:"Petites billes arrondies, un peu aplaties, souvent collées en grappe quand l'herbe est tendre.",cont:"Herbe très finement digérée, rien de reconnaissable.",ou:"Alpages, pierriers, forêts de montagne, jusqu'aux crêtes.",lol:"Ses crottes ressemblent à s'y méprendre à celles de la chèvre et du mouton. Si un troupeau est passé par là, bon courage.",k:{f:"billes",t:"s",c:"herbe",l:"alpage"}},
+{id:"bouquetin",h:"montagne",n:"Bouquetin",lat:"Capra ibex, Capra pyrenaica",d:"herbivore",mot:"crottes",shape:"billes",len:[1.2,2],taille:"Environ 1,2 à 2 cm (un peu plus grosses que le chamois)",forme:"Billes ou petites olives, en tas ou en grappes.",cont:"Herbe, lichens, rameaux finement broyés.",ou:"Barres rocheuses et vires, souvent vers 2 000 à 3 000 m. Bouquetin des Alpes dans les Alpes, bouquetin ibérique dans les Pyrénées, où il a été réintroduit à partir de 2014 après plus d'un siècle d'absence.",lol:"Les cornes d'un mâle approchent le mètre et peuvent peser 7 kg. Les crottes, elles, restent modestes.",k:{f:"billes",t:"s",c:"herbe",l:"alpage"}},
+{id:"marmotte",h:"montagne",n:"Marmotte des Alpes",lat:"Marmota marmota",d:"herbivore",mot:"crottes",shape:"boudin",len:[2,4],taille:"Quelques centimètres (ordre de grandeur)",forme:"Petits boudins sombres, souvent regroupés près des terriers.",cont:"Herbes et fleurs d'alpage.",ou:"Pelouses d'alpage, autour des entrées de terrier.",lol:"Elle mange une partie de ses propres crottes pour mieux digérer (caecotrophie). Et d'octobre à avril elle hiberne : aucune crotte fraîche en hiver.",k:{f:"boudin",t:"m",c:"herbe",l:"alpage"}},
+{id:"cerf",h:"montagne foret",n:"Cerf élaphe",lat:"Cervus elaphus",d:"herbivore",mot:"fumées",shape:"billes",len:[1.5,2.5],taille:"1,5 à 2,5 cm, 12 à 15 mm de diamètre",forme:"Cylindres noirs, pointus d'un bout et creusés de l'autre. Ceux de la biche sont arrondis aux deux bouts.",cont:"Végétaux très digérés.",ou:"Forêts et alpages, en chapelet quand l'animal marche.",lol:"Les chasseurs appellent ça des « fumées ». Ça fait plus chic que « grosses crottes noires ».",k:{f:"billes",t:"s",c:"herbe",l:"foret"}},
+{id:"chevreuil",h:"foret montagne",n:"Chevreuil",lat:"Capreolus capreolus",d:"herbivore",mot:"moquettes",shape:"billes",len:[1,1.4],taille:"1 à 1,4 cm, comme un noyau d'olive",forme:"Ovales et brillantes, pointues d'un bout. Noires en hiver, souvent verdâtres le reste de l'année.",cont:"Rien de visible : il digère très finement.",ou:"Lisières, chemins forestiers, prairies de moyenne montagne.",lol:"Leur nom officiel est « moquettes ». Aucun rapport avec votre salon, on espère.",k:{f:"billes",t:"s",c:"herbe",l:"foret"}},
+{id:"lievre",h:"montagne",n:"Lièvre variable",lat:"Lepus timidus",d:"herbivore",mot:"crottes",shape:"rondes",len:[1.2,1.5],taille:"Environ 1,2 à 1,5 cm",forme:"Boulettes rondes un peu aplaties, claires et fibreuses.",cont:"Brins d'herbe, brindilles en hiver.",ou:"Au-dessus de la forêt, jusqu'aux pierriers. Isolées ou par petits groupes.",lol:"Il devient blanc en hiver. Ses crottes, non : c'est souvent elles qui le trahissent sur la neige.",k:{f:"billes",t:"s",c:"herbe",l:"neige"}},
+{id:"lagopede",h:"montagne",n:"Lagopède alpin",lat:"Lagopus muta",d:"herbivore",mot:"fientes",shape:"fibres",len:[1,2],taille:"1 à 2 cm (ordre de grandeur)",forme:"Petits cylindres fibreux, souvent en tas là où l'oiseau a dormi.",cont:"Bourgeons, rameaux, feuilles d'arbrisseaux.",ou:"Crêtes et pierriers d'altitude, trous dans la neige en hiver.",lol:"Il dort l'hiver dans un trou de neige. Le matin, il laisse derrière lui un petit tas de crottes, comme un lit pas fait.",k:{f:"billes",t:"s",c:"herbe",l:"neige"}},
+{id:"sanglier",h:"foret montagne",n:"Sanglier",lat:"Sus scrofa",d:"omnivore",mot:"laissées",shape:"boudin",len:[6,12],taille:"Environ 10 cm",forme:"Boudin fait de grosses boulettes collées, qui ne se défait pas en séchant.",cont:"Fibres végétales, parfois des bouts d'insectes qui brillent.",ou:"Forêts et prairies retournées, souvent au même endroit.",lol:"Omnivore assumé : on le range ici avec les mangeurs de tout, parce qu'il mange vraiment de tout.",k:{f:"boudin",t:"l",c:"fruits",l:"foret"}},
+{id:"renard",h:"montagne foret jardin",n:"Renard roux",lat:"Vulpes vulpes",d:"carnivore",mot:"laissées",shape:"torsade",len:[5,20],taille:"5 à 20 cm, 1,2 à 2,5 cm d'épaisseur",forme:"Cylindre avec une extrémité effilée, un peu torsadée. Grise à noire l'hiver, rougeâtre ou violette avec les baies.",cont:"Poils, plumes, os de rongeurs, baies, fruits.",ou:"Bien en vue sur une pierre, une touffe, un carrefour de sentiers.",lol:"Il crotte en hauteur pour être lu de loin : c'est son réseau social. Ne touchez pas, c'est le principal porteur de l'échinococcose.",k:{f:"torsade",t:"l",c:"poils",l:"pierre"}},
+{id:"loup",h:"montagne foret",n:"Loup gris",lat:"Canis lupus",d:"carnivore",mot:"laissées",shape:"torsade",len:[10,20],taille:"10 à 20 cm, 2 à 3 cm de diamètre",forme:"En rubans ou tronçons, terminés en pointe. Couleur du noir au presque blanc selon le repas.",cont:"Beaucoup de poils et d'esquilles d'os, parfois des dents de proies.",ou:"Sentiers et pistes, croisements, parfois sur un buisson ou une souche.",lol:"Même les experts n'en sont jamais sûrs à l'œil nu : seule une analyse ADN le distingue d'un gros chien. Méfiez-vous des IA trop sûres d'elles.",k:{f:"torsade",t:"l",c:"poils",l:"pierre"}},
+{id:"lynx",h:"montagne foret",n:"Lynx boréal",lat:"Lynx lynx",d:"carnivore",mot:"laissées",shape:"boudin",len:[10,30],taille:"10 à 30 cm au total",forme:"Dures, denses, en plusieurs tronçons. Typique des félins.",cont:"Poils de chevreuil ou de chamois, ses proies favorites.",ou:"Sur des souches, tas de bois, billots, parfois à 50 cm ou 1 m du sol.",lol:"Souvent confondues avec celles du chat domestique. Le lynx, lui, n'a pas de litière.",k:{f:"boudin",t:"l",c:"poils",l:"pierre"}},
+{id:"martre",h:"foret montagne",n:"Martre des pins",lat:"Martes martes",d:"carnivore",mot:"laissées",shape:"torsade",len:[4,12],taille:"4 à 12 cm, fines",forme:"Longues, fines, spiralées, effilées et souvent recourbées sur elles-mêmes.",cont:"Poils, plumes, éclats d'os, baies.",ou:"Sur des pierres ou souches, environ tous les 100 à 200 m.",lol:"En été, avec les myrtilles, ses crottes peuvent devenir bleues. Et elles sentent le musc, presque agréable.",k:{f:"torsade",t:"m",c:"fruits",l:"pierre"}},
+{id:"blaireau",h:"foret jardin",n:"Blaireau",lat:"Meles meles",d:"omnivore",mot:"crottes",shape:"pot",len:[3,8],taille:"Variable, dans des trous d'environ 20 cm",forme:"Molles à semi-liquides, déposées dans de petits trous creusés exprès.",cont:"Insectes, vers, poils de rongeurs, graines, fruits.",ou:"Latrines près du terrier, en lisière, jusqu'en moyenne montagne.",lol:"Le plus civilisé : il creuse des toilettes (des « pots »), une dizaine par latrine. Odeur musquée, fruitée, douçâtre.",k:{f:"molle",t:"m",c:"fruits",l:"foret"}},
+{id:"herisson",h:"jardin foret",n:"Hérisson d'Europe",lat:"Erinaceus europaeus",d:"carnivore",mot:"crottes",shape:"boudin",len:[2,5],taille:"2 à 5 cm, parfois jusqu'à 7 cm",forme:"Cylindres sombres, noir bleuté, rétrécis aux deux bouts.",cont:"Morceaux d'insectes qui brillent (élytres irisés vert ou violet), bouts de coquilles d'escargot.",ou:"Pelouses, potagers, lisières. Déposées un peu au hasard.",lol:"Ses crottes sont pailletées : ce sont les carapaces de scarabées qui brillent. Le seul animal du jardin qui crotte des paillettes.",k:{f:"boudin",t:"m",c:"fruits",l:"jardin"}},
+{id:"ecureuil",h:"jardin foret",n:"Écureuil roux",lat:"Sciurus vulgaris",d:"herbivore",mot:"crottes",shape:"grains",len:[0.5,0.8],taille:"0,5 à 0,8 cm",forme:"Petites boulettes rondes, gris foncé à noires.",cont:"Graines, noisettes, cônes de pin. Odeur souvent légèrement sucrée.",ou:"Au pied des arbres, sur les branches, près des mangeoires.",lol:"On trouve beaucoup plus souvent ses pommes de pin rongées que ses crottes. Il est discret, sauf à table.",k:{f:"billes",t:"s",c:"fruits",l:"jardin"}},
+{id:"lapin",h:"jardin foret",n:"Lapin de garenne",lat:"Oryctolagus cuniculus",d:"herbivore",mot:"crottes",shape:"rondes",len:[0.8,1],taille:"Environ 1 cm de diamètre",forme:"Boulettes rondes, jaunâtres à vert-brun. Plus petites, plus foncées et moins fibreuses que celles du lièvre.",cont:"Herbe finement broyée.",ou:"Prairies, talus, haies. Parfois des centaines au même endroit, sur une butte ou une fourmilière.",lol:"Comme le lièvre, il remange une partie de ses crottes molles pour mieux digérer. Recyclage intégral.",k:{f:"billes",t:"s",c:"herbe",l:"jardin"}},
+{id:"fouine",h:"jardin foret",n:"Fouine",lat:"Martes foina",d:"carnivore",mot:"laissées",shape:"torsade",len:[8,10],taille:"8 à 10 cm, 1 à 2 cm d'épaisseur",forme:"Oblongues, avec une extrémité pointue et vrillée.",cont:"Poils, plumes, noyaux de cerises, pépins de raisin, élytres selon la saison.",ou:"Greniers, combles, murets, parapets, cailloux en bord de chemin.",lol:"Cousine de la martre, mais en moins chic : ses crottes sentent franchement mauvais. Et elle adore les combles et les durites de voiture.",k:{f:"torsade",t:"l",c:"fruits",l:"jardin"}},
+{id:"loir",h:"jardin foret",n:"Loir gris",lat:"Glis glis",d:"herbivore",mot:"crottes",shape:"grains",len:[0.8,1.2],taille:"Environ 1 cm",forme:"Cylindriques, brun foncé à noires. Celles du lérot sont plus petites.",cont:"Souvent des noyaux et restes de fruits dans les tas.",ou:"En tas dans les combles, sur les poutres, dans les cabanons.",lol:"« Dormir comme un loir » n'est pas une légende : il hiberne une bonne partie de l'année. Le reste du temps, il fait la fête dans votre grenier.",k:{f:"billes",t:"s",c:"fruits",l:"jardin"}},
+{id:"rat",h:"jardin",n:"Rat surmulot",lat:"Rattus norvegicus",d:"carnivore",mot:"crottes",shape:"grains",len:[1.2,1.6],taille:"1,2 à 1,6 cm",forme:"Pointues à une extrémité, de la taille d'un noyau d'olive noire.",cont:"Un peu de tout, comme lui.",ou:"Composts, abris de jardin, caves, le long des murs.",lol:"Omnivore et pas difficile. Si vous en trouvez près du compost, ce n'est pas un hasard.",k:{f:"billes",t:"s",c:"fruits",l:"jardin"}},
+{id:"souris",h:"jardin",n:"Souris grise",lat:"Mus musculus",d:"herbivore",mot:"crottes",shape:"grains",len:[0.3,0.8],taille:"3 à 8 mm",forme:"Comme un grain de riz noir, pointu aux deux bouts. Ne s'effritent pas.",cont:"Graines. Odeur d'ammoniaque autour.",ou:"Placards, garages, abris de jardin, souvent en petits tas.",lol:"Si ça s'effrite sous la pression d'un bâton et que ça brille, ce n'est pas une souris : c'est une chauve-souris.",k:{f:"billes",t:"s",c:"herbe",l:"jardin"}},
+{id:"chauvesouris",h:"jardin",n:"Chauve-souris",lat:"Chiroptera",d:"carnivore",mot:"guano",shape:"grains",len:[0.4,0.8],taille:"Taille d'un grain de riz",forme:"Petits cylindres noirs très friables.",cont:"Uniquement des restes d'insectes et d'araignées, qui brillent.",ou:"Sous les gîtes : combles, volets, granges, ponts.",lol:"Leur crotte a un nom de luxe, le guano, et c'est un excellent engrais. Elle mange des milliers de moustiques, alors on lui pardonne.",k:{f:"billes",t:"s",c:"fruits",l:"jardin"}},
+{id:"chat",h:"jardin",n:"Chat domestique",lat:"Felis catus",d:"carnivore",mot:"crottes",shape:"boudin",len:[5,10],taille:"Quelques centimètres (ordre de grandeur)",forme:"Boudin segmenté, assez dense, comme un mini lynx.",cont:"Poils, croquettes, parfois restes de souris.",ou:"Enterrées dans la terre meuble, et bien sûr dans votre potager tout juste semé.",lol:"Le seul animal de ce site qui a une litière à la maison et préfère quand même vos carottes.",k:{f:"boudin",t:"m",c:"poils",l:"jardin"}},
+{id:"lievreeu",h:"foret jardin montagne",n:"Lièvre d'Europe",lat:"Lepus europaeus",d:"herbivore",mot:"crottes",shape:"rondes",len:[1.5,2],taille:"1,5 à 2 cm de diamètre",forme:"Boulettes rondes et un peu aplaties, plus grosses que celles du lapin, vert-brun.",cont:"Fibres d'herbe bien visibles.",ou:"Champs, prairies, lisières, jusqu'en montagne. Isolées ou en petits groupes.",lol:"Leur odeur est, paraît-il, celle du biscuit sec et du foin coupé. On vous laisse vérifier.",k:{f:"billes",t:"s",c:"herbe",l:"alpage"}},
+{id:"ours",h:"montagne foret",n:"Ours brun",lat:"Ursus arctos",d:"carnivore",mot:"laissées",shape:"boudin",len:[5,10],taille:"5 à 10 cm de long, 3 à 7 cm de diamètre",forme:"Gros boudins ou cordons sans bout pointu, ou bouse informe selon le menu.",cont:"Herbe, glands, faînes, myrtilles, framboises, fourmis, parfois de la viande. Souvent mal digéré.",ou:"Pyrénées surtout : forêts, pierriers, prairies d'altitude.",lol:"Un ours brun est à 80 % végétarien. Si c'est plein de myrtilles et que ça ne sent pas si mauvais, ne paniquez pas… mais signalez-le à l'OFB.",k:{f:"boudin",t:"l",c:"fruits",l:"foret"}},
+{id:"hermine",h:"montagne foret",n:"Hermine",lat:"Mustela erminea",d:"carnivore",mot:"laissées",shape:"torsade",len:null,taille:"Petites et fines (plus petites que celles du putois)",forme:"Cylindriques, spiralées, effilées et recourbées. Gris foncé à noires, jaunâtres si elle a mangé des œufs.",cont:"Poils, plumes, os de petits rongeurs.",ou:"Souvent sur une petite élévation : pierre, motte, souche. Jusqu'aux alpages.",lol:"Elle devient toute blanche l'hiver, sauf le bout de la queue. Ses crottes, elles, restent noires : pas de camouflage possible.",k:{f:"torsade",t:"m",c:"poils",l:"pierre"}},
+{id:"putois",h:"foret jardin eau",n:"Putois",lat:"Mustela putorius",d:"carnivore",mot:"laissées",shape:"torsade",len:null,taille:"Quelques centimètres, torsadées",forme:"Torsadées comme chez tous les mustélidés, noirâtres.",cont:"Poils, os, un peu de végétaux, mais pas de poisson.",ou:"Bien en vue, souvent près de l'eau ou des bâtiments.",lol:"Son nom vient de « puer », et ses crottes font honneur à sa réputation : odeur de viande avariée garantie.",k:{f:"torsade",t:"m",c:"poils",l:"pierre"}},
+{id:"loutre",h:"eau montagne foret",n:"Loutre d'Europe",lat:"Lutra lutra",d:"carnivore",mot:"épreintes",shape:"torsade",len:[3,10],taille:"3 à 10 cm, très variable",forme:"Noires et grasses fraîches, puis grises et friables en séchant.",cont:"Écailles et arêtes de poisson, carapaces d'écrevisses, parfois plumes ou poils.",ou:"Sur un rocher, une souche ou un pont au bord de l'eau, bien en vue.",lol:"Le seul animal dont les crottes sentent bon : on parle de thé au jasmin ou de miel. Les naturalistes les reniflent volontiers.",k:{f:"torsade",t:"m",c:"poils",l:"pierre"}},
+{id:"castor",h:"eau",n:"Castor d'Europe",lat:"Castor fiber",d:"herbivore",mot:"crottes",shape:"boudin",len:null,taille:"Rarement vues : elles se défont vite dans l'eau",forme:"Boulettes brunes de sciure, très friables, sans odeur.",cont:"Copeaux de bois et débris végétaux mal digérés.",ou:"Presque toujours dans l'eau, près des barrages et des huttes.",lol:"Il fait ses besoins dans l'eau et ça ressemble à de la sciure compactée. Logique : il mange des arbres.",k:{f:"boudin",t:"m",c:"herbe",l:"foret"}},
+{id:"ragondin",h:"eau jardin",n:"Ragondin",lat:"Myocastor coypus",d:"herbivore",mot:"crottes",shape:"grains",len:[3,4],taille:"3 à 4 cm",forme:"En forme de cornichon, avec de fines stries dans la longueur. Vert foncé, brunes ou noirâtres.",cont:"Végétaux aquatiques et herbes.",ou:"Berges, chemins le long des rivières et des étangs, éparpillées.",lol:"Venu d'Amérique du Sud pour sa fourrure, il est resté pour nos berges. Ses crottes ont des rayures : c'est sa signature.",k:{f:"boudin",t:"m",c:"herbe",l:"jardin"}},
+{id:"campagnol",h:"eau",n:"Campagnol amphibie",lat:"Arvicola sapidus",d:"herbivore",mot:"crottes",shape:"grains",len:[0.5,1.5],taille:"Environ 9 mm (5 à 15 mm)",forme:"Petits cylindres arrondis aux deux bouts, comme un bonbon Tic Tac, marron à vert foncé.",cont:"Herbes de berge. Aucune odeur.",ou:"En petits tas ou latrines, tout près de l'eau.",lol:"Ses latrines au bord de l'eau sont l'indice préféré des naturalistes pour le recenser. Un vrai VIP du petit tas.",k:{f:"billes",t:"s",c:"herbe",l:"jardin"}},
+{id:"vison",h:"eau",n:"Vison d'Amérique",lat:"Neogale vison",d:"carnivore",mot:"laissées",shape:"torsade",len:[5,8],taille:"5 à 8 cm, environ 1 cm de diamètre",forme:"Longues, torsadées, effilées aux bouts. Vertes, noires ou brunes.",cont:"Os et poils, parfois du poisson.",ou:"Berges de rivières et d'étangs.",lol:"Odeur décrite comme « caoutchouc brûlé et viande pourrie ». Le contraire exact de la loutre, sa voisine de berge.",k:{f:"torsade",t:"m",c:"poils",l:"pierre"}},
+{id:"cheval",h:"montagne foret jardin",n:"Cheval, âne, mulet",lat:"Equus",d:"herbivore",mot:"crottin",shape:"rondes",len:null,taille:"Grosses boules en tas (ordre de grandeur : plusieurs cm)",forme:"Crottins verts et mous s'il a mangé de l'herbe fraîche, marron foncé et durs avec du foin.",cont:"Brins d'herbe et de foin bien visibles.",ou:"Sentiers équestres, chemins de randonnée, prés.",lol:"Le crottin est l'engrais préféré des jardiniers. Le seul de ce site qu'on vous encourage à ramasser (avec une pelle).",k:{f:"billes",t:"m",c:"herbe",l:"alpage"}},
+{id:"vache",h:"montagne jardin",n:"Vache",lat:"Bos taurus",d:"herbivore",mot:"bouse",shape:"bouse",len:null,taille:"Grande galette (ordre de grandeur : 20 à 30 cm)",forme:"Galette molle et ronde, qui sèche en croûte.",cont:"Herbe très finement digérée.",ou:"Alpages et prés, en été partout où montent les troupeaux.",lol:"En montagne, c'est la crotte la plus fréquente, et de loin. Si vous hésitez entre une vache et un chamois, regardez la taille.",k:{f:"molle",t:"l",c:"herbe",l:"alpage"}},
+{id:"mouton",h:"montagne jardin",n:"Mouton",lat:"Ovis aries",d:"herbivore",mot:"crottes",shape:"billes",len:null,taille:"Petites billes de l'ordre du centimètre",forme:"Billes ovales, fermes, brun clair à foncé, qui se défont facilement. Très semblables à celles de la chèvre, du chamois et des cervidés.",cont:"Herbe finement digérée : le mouton broute surtout l'herbe.",ou:"Prairies, alpages et sentiers où passent les troupeaux.",lol:"Le grand piège du crottologue : un troupeau laisse des milliers de billes qui ressemblent à du chamois. Repérez les cloches et les bergers avant de conclure. Mouton ou chèvre ? Voir notre match plus bas.",k:{f:"billes",t:"s",c:"herbe",l:"alpage"}},
+{id:"chevre",h:"montagne jardin",n:"Chèvre",lat:"Capra hircus",d:"herbivore",mot:"crottes",shape:"billes",len:null,taille:"Petites billes de l'ordre du centimètre",forme:"Billes ovales, brun foncé à noires, souvent bien séparées, chacune tombée seule.",cont:"Feuilles, rameaux, ronces : la chèvre grignote plutôt les arbustes que l'herbe.",ou:"Broussailles, rochers, pentes embroussaillées, autour des fermes et des troupeaux.",lol:"Elle mange à peu près tout, y compris ce qu'on lui interdit. Ses crottes, en revanche, sont d'une sobriété exemplaire. Mouton ou chèvre ? Voir notre match plus bas.",k:{f:"billes",t:"s",c:"herbe",l:"alpage"}},
+{id:"chien",h:"montagne foret jardin",n:"Chien",lat:"Canis familiaris",d:"carnivore",mot:"crottes",shape:"boudin",len:null,taille:"Variable selon la taille du chien",forme:"Boudin souvent homogène, couleur des croquettes.",cont:"Croquettes, rarement des poils ou des os.",ou:"Partout où passent les promeneurs, surtout au départ des sentiers.",lol:"La crotte la plus courante de France. Elle peut aussi transmettre des parasites : on ne touche pas, et on ramasse celle de son chien.",k:{f:"boudin",t:"m",c:"",l:""}},
+{id:"dahut",h:"dahut",n:"Dahut des montagnes",lat:"Dahutus asymmetricus",d:"légende",mot:"crottes de travers",shape:"asym",len:null,taille:"2 cm côté amont, 1 cm côté aval (mesures jamais reproduites)",forme:"Asymétriques : bombées d'un côté, plates de l'autre, toujours alignées dans le sens de la pente. Celles du dahut dextre penchent à droite, celles du sénestre à gauche.",cont:"Edelweiss, génépi et rhododendrons, broutés en tournant toujours autour de la montagne dans le même sens.",ou:"Pentes de plus de 30°, Alpes, Jura et Pyrénées. Jamais sur terrain plat : il y tomberait.",lol:"Ses pattes sont plus courtes d'un côté, ce qui l'oblige à tourner toujours dans le même sens. Pour l'attraper, on l'appelle par derrière : il se retourne et dégringole. Si on vous propose de tenir le sac en bas de la pente, c'est que vous êtes nouveau au village.",k:{}}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const g='<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a32"/><stop offset="1" stop-color="#3b2412"/></linearGradient></defs>';
+function poo(shape){
+  const P='fill="url(#pg)"';let b="";
+  if(shape==="billes"){for(const[x,y,r]of[[30,40,8],[45,42,8],[38,30,8],[56,36,7],[22,30,7]])b+=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.8}" ${P}/><ellipse cx="${x-2}" cy="${y-3}" rx="2.4" ry="1.4" fill="#fff" opacity=".35"/>`}
+  else if(shape==="grains"){for(const[x,y,a]of[[28,36,-30],[42,42,15],[54,32,-10],[36,26,40],[62,44,25]])b+=`<ellipse cx="${x}" cy="${y}" rx="6" ry="2.6" transform="rotate(${a} ${x} ${y})" ${P}/>`}
+  else if(shape==="bouse"){b=`<ellipse cx="43" cy="40" rx="34" ry="13" ${P}/><ellipse cx="43" cy="36" rx="24" ry="8" fill="#5a3a20"/><ellipse cx="43" cy="33" rx="12" ry="4" fill="#7a4a26"/>`}
+  else if(shape==="asym"){for(const[x,y]of[[22,44],[40,36],[58,28]])b+=`<path d="M${x-9} ${y+3} C${x-9} ${y-9} ${x+7} ${y-11} ${x+9} ${y-2} L${x+9} ${y+3}Z" ${P}/>`;b+=`<path d="M6 54 L80 18" stroke="#9fb8c8" stroke-width="2" stroke-dasharray="4 3"/>`}
+  else if(shape==="rondes"){for(const[x,y]of[[24,38],[42,40],[60,36]])b+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="7.5" fill="#a07a50"/><ellipse cx="${x-2}" cy="${y-3}" rx="3" ry="1.6" fill="#fff" opacity=".35"/>`}
+  else if(shape==="fibres"){for(const[x,y,a]of[[26,38,-20],[42,40,10],[56,34,-35],[36,28,25]])b+=`<rect x="${x-9}" y="${y-4}" width="18" height="8" rx="4" transform="rotate(${a} ${x} ${y})" fill="#8a6a3a"/>`}
+  else if(shape==="boudin"){b=`<path d="M10 40 C10 30 22 28 30 32 C36 26 48 26 54 32 C62 28 76 32 76 40 C76 48 62 50 54 46 C48 50 36 50 30 46 C22 50 10 48 10 40Z" ${P}/><path d="M18 34 C26 31 40 30 50 31" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none"/>`}
+  else if(shape==="torsade"){b=`<path d="M8 44 C14 30 30 30 38 38 C44 44 54 46 62 38 C68 32 74 30 80 26 C76 36 70 46 60 48 C50 50 44 46 36 42 C28 38 18 40 8 44Z" ${P}/><path d="M20 38 C28 36 34 40 42 43" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none"/>`}
+  else if(shape==="pot"){b=`<ellipse cx="43" cy="44" rx="30" ry="9" fill="#6b5444" opacity=".55"/><path d="M26 42 C28 32 40 30 44 36 C50 30 60 34 58 42Z" ${P}/>`}
+  return `<svg viewBox="0 0 86 62" aria-hidden="true">${g}${b}</svg>`;
+}
+const PH={"cheval":["108123330","CC BY","Carlos Domínguez-Rodríguez"],"mouton":["178559597","CC BY","Jenny Saito"],"chevre":["2392939","CC BY-SA","Tony Wills"],"vache":["585851834","CC BY","Elliott Gordon"],"chien":["577322108","CC BY-NC","MommaJu"],"lievreeu":["354044558","CC BY","naturalist charlie"],"loutre":["324213823","CC0","Pablo Galván Mateos"],"castor":["468253361","CC BY","Alexander Kristiansen"],"ragondin":["164283565","CC BY-NC","Janet Wright"],"campagnol":["475751488","CC BY","Jackson Bird"],"putois":["478520331","CC BY","Bartosz Sarnowski"],"hermine":["134674906","CC BY","Tatiana Maksimova"],"ours":["122375521","CC0","Yehor Yatsiuk"],"chamois":["626177120","CC0","Hubert"],"bouquetin":["626135873","CC0","Hubert"],"marmotte":["536492527","CC BY-NC","jppiquet"],"cerf":["344593147","CC0","Hubert"],"chevreuil":["477004618","CC BY","Guillaume Petit"],"lievre":["337692383","CC BY","Jamie O'Neill"],"lagopede":["661299064","CC0","icemuon"],"sanglier":["94951401","CC0","T. Pedro Hafermann"],"renard":["603953883","CC BY","Julien Renoult"],"loup":["622126271","CC0","Tobias Dietrich"],"lynx":["726906785","CC BY-NC","Thomas Armand"],"martre":["267502559","CC BY","Jamie O'Neill"],"blaireau":["486666585","CC BY","Robyn"],"herisson":["502672688","CC0","d_king"],"ecureuil":["190868892","CC BY-NC","Ronja"],"lapin":["477478246","CC0","insiderelic"],"fouine":["318393105","CC BY","carnifex"],"rat":["724008765","CC0","steve b"],"souris":["1334327","CC BY-SA","Colin Meurk"],"chat":["130198854","CC0","Callum Mclean"],"chauvesouris":["470034490","CC BY","Bartosz Sarnowski"]};
+const DAHUT=`<svg viewBox="-6 -26 132 106" preserveAspectRatio="xMidYMax meet" aria-hidden="true" class="dh"><path d="M-10 85 L130 15 V85Z" fill="#9fb8c8"/><g transform="translate(0,-19) rotate(-26 60 46)"><ellipse cx="60" cy="42" rx="24" ry="12" fill="#7a4a26"/><rect x="42" y="50" width="5" height="18" rx="2" fill="#4a2e1b"/><rect x="70" y="50" width="5" height="18" rx="2" fill="#4a2e1b"/><rect x="48" y="50" width="5" height="8" rx="2" fill="#3b2412"/><rect x="76" y="50" width="5" height="8" rx="2" fill="#3b2412"/><ellipse cx="86" cy="32" rx="9" ry="7" fill="#7a4a26"/><path d="M84 26 C82 14 92 12 96 18 C90 18 88 22 88 27Z" fill="#f4c430"/><path d="M90 26 C92 16 100 16 102 22 C97 21 94 24 93 28Z" fill="#f4c430"/><circle cx="90" cy="31" r="1.6" fill="#fff"/><path d="M36 40 C30 38 28 44 32 46" stroke="#4a2e1b" stroke-width="3" fill="none"/></g></svg>`;
+const photo=a=>{if(a.id==="dahut")return `<figure class="pf none dahut">${DAHUT}<figcaption>Aucune photo : le dahut ne se laisse photographier que de profil, et toujours du même côté</figcaption></figure>`;const p=PH[a.id];return p?`<figure class="pf"><img src="img/${a.id}.jpg" alt="Crotte de ${esc(a.n.toLowerCase())}, photo réelle" loading="lazy" width="640" height="480"><figcaption><a href="https://www.inaturalist.org/photos/${p[0]}">Photo ${esc(p[2])}</a>, ${p[1]}, via iNaturalist</figcaption></figure>`:`<figure class="pf none">${poo(a.shape)}<figcaption>Pas encore de photo libre fiable : illustration</figcaption></figure>`};
+let filt="tous";const HN={montagne:"montagne",foret:"forêt",jardin:"jardin",eau:"bord de l'eau",dahut:"espèce légendaire"};
+function renderCards(){
+  const q=$("#q").value.trim().toLowerCase();
+  const L=A.filter(a=>(filt==="tous"||a.h.split(" ").includes(filt))&&(!q||(a.n+" "+a.lat+" "+a.mot).toLowerCase().includes(q)));
+  $("#grid").innerHTML=L.length?L.map(a=>`<article class="card" id="f-${a.id}">${photo(a)}<header><div><h3>${a.n}</h3><div class="lat">${a.lat}</div><span class="tag">${a.mot}</span> <span class="tag">${a.h.split(" ").map(x=>HN[x]).join(" · ")}</span></div></header><dl><dt>Taille</dt><dd>${a.taille}</dd><dt>Forme</dt><dd>${a.forme}</dd><dt>Contenu</dt><dd>${a.cont}</dd><dt>Où</dt><dd>${a.ou}</dd></dl><p class="lol">${a.lol}</p></article>`).join(""):`<p class="empty">Aucune crotte ne correspond. Essayez « chamois » ou « loup ».</p>`;
+}
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{filt=c.dataset.f;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===c));renderCards()}));
+$("#q").addEventListener("input",renderCards);
+renderCards();
+$("#nb").textContent=A.length+" espèces";
+$("#rows").innerHTML=A.filter(a=>a.len).sort((a,b)=>b.len[1]-a.len[1]).map(a=>`<div class="rrow"><span>${a.n.split(" ")[0].replace("Chauve-souris","Chauve-s.")}</span><span class="tr"><i style="left:${a.len[0]/30*100}%;width:${Math.max((a.len[1]-a.len[0])/30*100,1.4)}%"></i></span><span class="v">${a.len[0]}–${a.len[1]} cm</span></div>`).join("");
+
+/* ---------- Crottoscope PWA : photo + GPS, hors ligne, file d'attente ---------- */
+const API=(window.CROTTES_CONFIG||{}).apiUrl||"";
+const file=$("#file"),drop=$("#drop"),res=$("#res");
+let blob=null,busy=false;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2800)}
+/* IndexedDB minimaliste */
+const DB=new Promise((ok,ko)=>{try{const r=indexedDB.open("crottes",1);r.onupgradeneeded=()=>r.result.createObjectStore("finds",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});
+const tx=async(mode,fn)=>{const db=await DB;return new Promise((ok,ko)=>{const t=db.transaction("finds",mode);const s=t.objectStore("finds");const out=fn(s);t.oncomplete=()=>ok(out&&out.result!==undefined?out.result:out);t.onerror=()=>ko(t.error)})};
+const putFind=f=>tx("readwrite",s=>s.put(f));
+const delFind=id=>tx("readwrite",s=>s.delete(id));
+const allFinds=()=>tx("readonly",s=>s.getAll());
+async function prep(f){
+  if(!f||!f.type.startsWith("image/")){toast("Il faut une image, pas la crotte elle-même.");return}
+  try{
+    const bmp=await createImageBitmap(f);const m=1024,sc=Math.min(1,m/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+  }catch(e){blob=f}
+  drop.querySelector("img")?.remove();
+  const img=new Image();img.alt="Votre crotte";img.src=URL.createObjectURL(blob);drop.appendChild(img);
+  res.hidden=true;
+}
+file.addEventListener("change",()=>prep(file.files[0]));
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});
+drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");prep(e.dataTransfer.files[0])});
+$("#reset").addEventListener("click",()=>{blob=null;file.value="";drop.querySelector("img")?.remove();res.hidden=true;["#kf","#kt","#kc","#kl"].forEach(s=>$(s).value="")});
+const hints=()=>({f:$("#kf").value,t:$("#kt").value,c:$("#kc").value,l:$("#kl").value});
+function keyScore(h){
+  const w={f:3,t:2,c:2,l:1};
+  const sc=A.filter(a=>a.id!=="dahut").map(a=>{let s=0,max=0;for(const k in w){if(!h[k])continue;max+=w[k];if(a.k[k]===h[k])s+=w[k]}return{a,s,max}});
+  if(!sc[0].max)return null;
+  sc.sort((x,y)=>y.s-x.s);
+  const tot=sc.slice(0,4).reduce((t,x)=>t+Math.max(x.s,.3),0);
+  return sc.slice(0,4).map(x=>({id:x.a.id,p:Math.round(Math.max(x.s,.3)/tot*100)}));
+}
+const getPos=()=>new Promise(ok=>{
+  if(!$("#gps").checked||!navigator.geolocation)return ok(null);
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy),alt:p.coords.altitude!=null?Math.round(p.coords.altitude):null}),()=>ok(null),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+});
+const JOKES=["Notre IA a reniflé l'écran. Elle demande une pause.","Diagnostic posé sans gants, mais avec beaucoup de conviction.","Si c'est votre chien, on ne vous juge pas. Enfin, un peu.","Analyse terminée. Lavez-vous quand même les mains, par principe."];
+function resultHTML(o){
+  const a=A.find(x=>x.id===o.id);
+  if(o.pas_crotte)return `<p class="name">Ce n'est pas une crotte</p><p>${esc(o.raison||"On voit plutôt autre chose sur cette photo.")}</p><p class="joke">${esc(o.blague||"Fausse alerte. Le sentier est propre.")}</p>`;
+  if(!a)return `<p class="name">Mystère total</p><p>Impossible de trancher. Ajoutez des indices ou une photo plus nette, avec un objet pour l'échelle.</p>`;
+  const alts=(o.alts||[]).map(x=>({...x,a:A.find(y=>y.id===x.id)})).filter(x=>x.a&&x.id!==a.id).slice(0,3);
+  const conf=Math.max(5,Math.min(95,Math.round(o.p||0)));
+  return `<div class="who">${PH[a.id]?`<img class="thumb" src="img/${a.id}.jpg" alt="">`:poo(a.shape)}<div><div class="small">${o.mode==="ia"?"L'IA penche pour":"La clé penche pour (en attendant l'IA)"}</div><div class="name">${esc(a.n)}</div></div></div>
+  <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${conf}" aria-label="Confiance"><i style="width:${conf}%"></i></div>
+  <div class="small">Confiance : ${conf} % · marge de doute : ${100-conf} % (on vous l'avait dit, c'est flou)</div>
+  ${o.indices?.length?`<p><b>Ce qui nous fait dire ça :</b> ${o.indices.map(esc).join(" · ")}</p>`:""}
+  ${alts.length?`<div class="alts"><b>Ou peut-être :</b>${alts.map(x=>`<div><span>${esc(x.a.n)}<span class="b"><i style="width:${Math.round(x.p)}%"></i></span></span><span class="v">${Math.round(x.p)} %</span></div>`).join("")}</div>`:""}
+  <p class="joke">${esc(o.blague||JOKES[Math.floor(Math.random()*JOKES.length)])}</p>
+  <div class="row"><button type="button" data-see="${a.id}">Voir la fiche</button><button type="button" class="alt" data-share="${a.id}" data-conf="${conf}">Partager</button></div>`;
+}
+function show(o,extra=""){res.innerHTML=resultHTML(o)+extra+`<p class="small">Une hypothèse, pas une certitude : pour le loup et le lynx, seule une analyse ADN fait foi.</p>`;res.hidden=false}
+document.addEventListener("click",async e=>{
+  const see=e.target.closest("[data-see]"),sh=e.target.closest("[data-share]");
+  if(see){filt="tous";$("#q").value="";document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f==="tous"));renderCards();const c=$("#f-"+see.dataset.see);c.classList.add("hl");c.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>c.classList.remove("hl"),3000)}
+  if(sh){const a=A.find(x=>x.id===sh.dataset.share);const t=`J'ai trouvé une crotte de ${a.n.toLowerCase()} (confiance ${sh.dataset.conf} %, selon crottes.fr). Un vrai site de merde, pour une fois.`;
+    try{if(navigator.share){await navigator.share({title:"crottes.fr",text:t,url:location.origin+location.pathname});return}await navigator.clipboard.writeText(t+" "+location.origin+location.pathname);toast("Copié ! Collez-le où vous voulez.")}catch(err){}}
+});
+const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=ko;r.readAsDataURL(b)});
+async function askAI(f){
+  if(!API)throw new Error("noapi");
+  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image:await b64(f.blob),hints:f.hints,lat:f.pos?.lat,lon:f.pos?.lon,species:A.filter(a=>a.id!=="dahut").map(a=>({id:a.id,n:a.n,taille:a.taille,forme:a.forme,cont:a.cont,h:a.h}))})});
+  if(r.status===429)throw new Error("rate");
+  if(!r.ok)throw new Error("http"+r.status);
+  const o=await r.json();o.mode="ia";return o;
+}
+let pumping=false;
+async function pump(){
+  if(pumping||!navigator.onLine||!API)return;pumping=true;let n=0;
+  try{for(const f of await allFinds()){if(f.status!=="pending")continue;try{f.result=await askAI(f);f.status="done";await putFind(f);n++}catch(e){if(e.message==="rate")break}}}
+  finally{pumping=false}
+  if(n){toast(`${n} trouvaille${n>1?"s":""} analysée${n>1?"s":""} par l'IA !`);renderFinds()}
+}
+$("#go").addEventListener("click",async()=>{
+  if(busy)return;
+  const h=hints(),k=keyScore(h);
+  if(!blob){if(!k){toast("Ajoutez une photo ou au moins un indice.");$("#keybox").open=true;return}show({mode:"cle",id:k[0].id,p:k[0].p,alts:k.slice(1)});return}
+  busy=true;$("#go").disabled=true;res.hidden=false;res.innerHTML=`<p class="sniff"><i></i>On note la position et on renifle…</p>`;
+  const f={id:Date.now().toString(36),date:Date.now(),blob,hints:h,pos:await getPos(),status:"pending",result:k?{mode:"cle",id:k[0].id,p:k[0].p,alts:k.slice(1)}:null};
+  try{await putFind(f)}catch(e){}
+  try{
+    if(!navigator.onLine||!API)throw new Error("offline");
+    f.result=await askAI(f);f.status="done";await putFind(f).catch(()=>{});show(f.result);
+  }catch(e){
+    const msg=`<p class="joke">Pas de réseau (ou IA indisponible) : la photo${f.pos?" et sa position sont gardées":" est gardée"} dans « Mes trouvailles ». L'IA l'analysera toute seule au retour du réseau.</p>`;
+    if(f.result)show(f.result,msg);else{res.innerHTML=msg+`<p>En attendant, remplissez les indices ci-dessus pour une réponse immédiate avec la clé.</p>`;$("#keybox").open=true}
+  }finally{busy=false;$("#go").disabled=false;renderFinds()}
+});
+const fmt=d=>new Date(d).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
+async function renderFinds(){
+  let L=[];try{L=(await allFinds()).sort((a,b)=>b.date-a.date)}catch(e){}
+  $("#nfinds").textContent=L.length?`${L.length} trouvaille${L.length>1?"s":""}, ${L.filter(f=>f.status==="pending").length} en attente d'IA`:"";
+  $("#finds").innerHTML=L.length?L.map(f=>{const a=f.result&&A.find(x=>x.id===f.result.id);const u=URL.createObjectURL(f.blob);
+    return `<article class="find"><img src="${u}" alt="Photo de la trouvaille"><div><b>${a?esc(a.n):"À identifier"}</b> ${f.status==="pending"?`<span class="tag">en attente d'IA</span>`:`<span class="tag ok">IA ${Math.round(f.result?.p||0)} %</span>`}
+    <div class="small">${fmt(f.date)}${f.pos?` · <a href="https://www.openstreetmap.org/?mlat=${f.pos.lat}&mlon=${f.pos.lon}#map=16/${f.pos.lat}/${f.pos.lon}">${f.pos.lat}, ${f.pos.lon}</a>${f.pos.alt!=null?` · ${f.pos.alt} m`:""}`:" · sans position"}</div>
+    <div class="row"><button type="button" class="alt" data-open="${f.id}">Voir</button><button type="button" class="alt" data-del="${f.id}">Supprimer</button></div></div></article>`}).join(""):`<p class="small">Aucune trouvaille pour l'instant. Vos photos, leur position et le verdict de l'IA s'afficheront ici, même sans réseau.</p>`;
+}
+$("#finds").addEventListener("click",async e=>{
+  const o=e.target.closest("[data-open]"),d=e.target.closest("[data-del]");
+  const L=await allFinds();
+  if(o){const f=L.find(x=>x.id===o.dataset.open);if(f){if(f.result)show(f.result,f.status==="pending"?`<p class="small">Résultat provisoire de la clé. L'IA passera dès que le réseau revient.</p>`:"");else{res.hidden=false;res.innerHTML=`<p>En attente de l'IA.</p>`}$("#crottoscope").scrollIntoView({behavior:"smooth"})}}
+  if(d){await delFind(d.dataset.del);renderFinds()}
+});
+window.addEventListener("online",()=>{toast("Réseau retrouvé. On analyse vos trouvailles.");pump()});
+renderFinds();pump();
+/* Installation PWA */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#install").hidden=false});
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+if(IOS&&!STANDALONE)$("#install").hidden=false;
+$("#install").addEventListener("click",async()=>{
+  if(IOS&&!deferred){$("#ioshelp").hidden=!$("#ioshelp").hidden;return}
+  if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#install").hidden=true});
+/* Compteur anonyme (aucun identifiant, aucun cookie) : installations, ouvertures de l'appli, visites */
+const STATS=(window.CROTTES_CONFIG||{}).statsUrl||"";
+function stat(ev){if(!STATS)return;try{const d=JSON.stringify({ev});if(!(navigator.sendBeacon&&navigator.sendBeacon(STATS,new Blob([d],{type:"application/json"}))))fetch(STATS,{method:"POST",headers:{"content-type":"application/json"},body:d,keepalive:true}).catch(()=>{})}catch(e){}}
+function once(key,ev,daily){try{const today=new Date().toISOString().slice(0,10),v=localStorage.getItem(key);if(daily?v===today:v)return;localStorage.setItem(key,daily?today:"1");stat(ev)}catch(e){}}
+window.addEventListener("appinstalled",()=>{once("st_inst","install");$("#install").hidden=true});
+if(STANDALONE){once("st_first","first_open");once("st_open","open_day",true)}else once("st_visit","visit_day",true);
+try{$("#gps").checked=localStorage.getItem("gps")!=="0";$("#gps").addEventListener("change",()=>localStorage.setItem("gps",$("#gps").checked?"1":"0"))}catch(e){}
+/* ---------- Quiz ---------- */
+const QPOOL=["chamois","renard","herisson","loutre","ragondin","vache","lapin","martre","cerf","sanglier","blaireau","chevreuil","fouine","lievre","ours","cheval"].filter(id=>PH[id]);
+const RANKS=[[0,"Stagiaire du caniveau"],[2,"Crottologue amateur"],[4,"Pisteur confirmé"],[5,"Grand Crottologue"]];
+let Q=null;
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function qStart(){const ids=shuf(QPOOL).slice(0,5);Q={i:0,score:0,qs:ids.map(id=>({id,opts:shuf([id,...shuf(QPOOL.filter(x=>x!==id)).slice(0,2)])})),done:false};qRender()}
+function qRender(){
+  const box=$("#qbox");
+  if(Q.i>=Q.qs.length){const r=RANKS.filter(x=>Q.score>=x[0]).pop()[1];let best=0;try{best=Math.max(+localStorage.getItem("qbest")||0,Q.score);localStorage.setItem("qbest",best)}catch(e){}
+    box.innerHTML=`<p class="name">${Q.score} / 5</p><p><b>${r}</b>. ${Q.score===5?"Vous reniflez mieux que notre IA.":Q.score>=3?"Pas mal, vos chaussures ont du vécu.":"Courage, même les experts appellent l'ADN à la rescousse."}</p><div class="row"><button type="button" id="qagain">Rejouer</button><button type="button" class="alt" id="qshare">Partager mon score</button></div>`;
+    $("#qbest").textContent=best?`Votre meilleur score : ${best} / 5`:"";
+    $("#qagain").onclick=qStart;
+    $("#qshare").onclick=async()=>{const t=`J'ai fait ${Q.score}/5 au quiz du crottologue sur crottes.fr : je suis « ${r} ». Et vous ?`;try{if(navigator.share){await navigator.share({title:"crottes.fr",text:t});return}await navigator.clipboard.writeText(t);toast("Copié !")}catch(e){}};
+    return}
+  const q=Q.qs[Q.i],p=PH[q.id];
+  box.innerHTML=`<div class="qmeta"><span>Question ${Q.i+1} / 5</span><span>Score : ${Q.score}</span></div><img src="img/${q.id}.jpg" alt="Une crotte mystère"><p class="small">Photo ${esc(p[2])}, ${p[1]}, via iNaturalist</p><p><b>De qui est cette crotte ?</b></p><div class="qopts">${q.opts.map(id=>`<button type="button" data-q="${id}">${esc(A.find(a=>a.id===id).n)}</button>`).join("")}</div><div id="qfb"></div>`;
+  box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+    if(q.answered)return;q.answered=true;const ok=b.dataset.q===q.id;if(ok)Q.score++;
+    box.querySelectorAll("[data-q]").forEach(x=>{if(x.dataset.q===q.id)x.classList.add("ok");else if(x===b)x.classList.add("ko")});
+    const a=A.find(x=>x.id===q.id);
+    $("#qfb").innerHTML=`<p class="joke">${ok?"Bravo !":"Raté, c'était : "+esc(a.n)+"."} ${esc(a.lol)}</p><button type="button" id="qnext">${Q.i<4?"Question suivante":"Voir mon score"}</button>`;
+    $("#qnext").onclick=()=>{Q.i++;qRender()};
+  });
+}
+try{const b=+localStorage.getItem("qbest");if(b)$("#qbest").textContent=`Votre meilleur score : ${b} / 5`}catch(e){}
+qStart();
+/* ---------- Navigation par pages ---------- */
+const VIEWS=[...document.querySelectorAll(".view")];
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1))||"top";
+  const el=document.getElementById(h);
+  const v=(el&&el.closest(".view"))||VIEWS[0];
+  const changed=v.hidden;
+  VIEWS.forEach(x=>x.hidden=x!==v);
+  document.querySelectorAll("nav a.l").forEach(a=>{const on=a.dataset.v===v.dataset.v;a.classList.toggle("on",on);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
+  if(el&&el!==v.firstElementChild&&!el.classList.contains("hero"))requestAnimationFrame(()=>el.scrollIntoView());
+  else if(changed||!el)scrollTo(0,0);
+  else scrollTo(0,0);
+  if(v.dataset.v==="crottosphere")forumInit();
+}
+addEventListener("hashchange",route);
+
+/* ---------- Forum : la Crottosphère ---------- */
+const FCATS=[["id","Identification"],["trouv","Trouvailles"],["anec","Anecdotes"],["hors","Hors-piste"]];
+let F={started:false,db:null,user:null,me:null,owner:false,cat:"",topics:[],open:null,unsubR:null,replies:[]};
+const fState=t=>{$("#fstate").textContent=t};
+$("#fcat").innerHTML=FCATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
+function renderCats(){$("#fcats").innerHTML=[["","Tous"],...FCATS].map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${F.cat===c[0]}">${c[1]}</button>`).join("");
+  $("#fcats").querySelectorAll("button").forEach(b=>b.onclick=()=>{F.cat=b.dataset.c;renderCats();renderTopics()})}
+renderCats();
+const fdate=t=>t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const okImg=u=>typeof u==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
+async function names(ids){try{return F.user?await F.user.profiles([...new Set(ids.filter(Boolean))]):{}}catch(e){return{}}}
+function who(ps,id){const p=ps[id]||{};return `<span class="who">${p.avatarUrl?`<img src="${esc(p.avatarUrl)}" alt="">`:""}${esc(p.name||"Un crottologue")}</span>`}
+function shrink(file){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let q=.72,u=c.toDataURL("image/jpeg",q);while(u.length>200000&&q>.3){q-=.12;u=c.toDataURL("image/jpeg",q)}ok(u)};im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(file)})}
+async function renderTopics(){
+  const L=F.topics.filter(t=>!F.cat||t.cat===F.cat);
+  if(!F.db)return;
+  if(!L.length){$("#flist").innerHTML=`<p class="empty">${F.topics.length?"Rien dans cette catégorie pour l'instant.":"Aucun sujet pour l'instant. Lancez la première discussion de la Crottosphère !"}</p>`;return}
+  const ps=await names(L.map(t=>t.author).concat(F.replies.map(r=>r.author)));
+  const cn=Object.fromEntries(FCATS);
+  $("#flist").innerHTML=L.map(t=>{const open=F.open===t.id;return `<article class="topic"><button type="button" class="th" data-t="${esc(t.id)}" aria-expanded="${open}"><span class="tt">${esc(t.title)}</span><span class="tm">${esc(cn[t.cat]||"Divers")} · ${who(ps,t.author)} · ${fdate(t.ts)}</span></button>${open?`<div class="tbody"><p class="msg">${esc(t.body)}</p>${okImg(t.img)?`<img src="${t.img}" alt="Photo jointe au sujet">`:""}${(F.owner||t.author===F.me)?`<button type="button" class="del" data-dt="${esc(t.id)}">Supprimer ce sujet</button>`:""}<div>${F.replies.map(r=>`<div class="reply"><span class="tm">${who(ps,r.author)} · ${fdate(r.ts)}</span><p class="msg">${esc(r.body)}</p>${(F.owner||r.author===F.me)?`<button type="button" class="del" data-dr="${esc(r.id)}">Supprimer</button>`:""}</div>`).join("")||`<p class="small">Pas encore de réponse.</p>`}</div>${F.canWrite?`<form class="rform" data-rf="${esc(t.id)}"><label class="f" for="r-${esc(t.id)}">Répondre</label><textarea id="r-${esc(t.id)}" rows="3" maxlength="2000" required></textarea><button type="submit">Envoyer</button></form>`:""}</div>`:""}</article>`}).join("");
+  $("#flist").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>openTopic(F.open===b.dataset.t?null:b.dataset.t));
+  $("#flist").querySelectorAll("[data-dt]").forEach(b=>b.onclick=async()=>{try{for(const r of F.replies)await F.db.doc(`forum/${b.dataset.dt}/replies/${r.id}`).delete();await F.db.doc("forum/"+b.dataset.dt).delete();openTopic(null)}catch(e){toast("Suppression impossible.")}});
+  $("#flist").querySelectorAll("[data-dr]").forEach(b=>b.onclick=async()=>{try{await F.db.doc(`forum/${F.open}/replies/${b.dataset.dr}`).delete()}catch(e){toast("Suppression impossible.")}});
+  $("#flist").querySelectorAll("[data-rf]").forEach(f=>f.onsubmit=async ev=>{ev.preventDefault();const ta=f.querySelector("textarea"),bt=f.querySelector("button"),body=ta.value.trim().slice(0,2000);if(!body)return;bt.disabled=true;
+    try{await F.db.collection(`forum/${f.dataset.rf}/replies`).add({body,author:F.me,ts:Date.now()});ta.value=""}catch(e){toast(e&&e.code==="quota_exceeded"?"Le forum est plein, réessayez plus tard.":"Envoi impossible. Vérifiez vos droits sur la page.");if(e&&e.code==="invalid_argument"){F.canWrite=false;renderTopics()}}bt.disabled=false});
+}
+function openTopic(id){
+  if(F.unsubR){F.unsubR();F.unsubR=null}
+  F.open=id;F.replies=[];renderTopics();
+  if(!id)return;
+  F.unsubR=F.db.collection(`forum/${id}/replies`).orderBy("ts","asc").limit(300).onSnapshot(sn=>{F.replies=sn.docs.map(d=>({id:d.id,...d.data()}));renderTopics()},()=>{});
+}
+async function forumInit(){
+  if(F.started)return;F.started=true;
+  if(typeof window.claude==="undefined"||!window.claude.use){fState(true?"Le forum de la Crottosphère ouvre bientôt. En attendant, parlez de vos crottes autour de vous !":"Le forum n'est pas disponible ici.");return}
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  if(!db){fState("Connectez-vous pour lire et écrire sur la Crottosphère.");return}
+  F.db=db;F.user=user;
+  if(user){const me=await user.me();F.me=me.id;F.owner=me.isOwner;const cw=await user.can("data.write");F.canWrite=cw!==false&&!!F.me}
+  $("#fnew").hidden=!F.canWrite;
+  const tm=setTimeout(()=>fState("Le forum met du temps à répondre…"),10000);
+  db.collection("forum").orderBy("ts","desc").limit(200).onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(tm);fState(F.canWrite?"":"Vous pouvez lire le forum. Pour écrire, demandez un accès contributeur.")}
+    F.topics=sn.docs.map(d=>({id:d.id,...d.data()})).filter(t=>typeof t.title==="string");
+    if(F.open&&!F.topics.some(t=>t.id===F.open))openTopic(null);else renderTopics()},
+    e=>{clearTimeout(tm);fState("Le forum est indisponible pour le moment.")});
+}
+$("#fnew").onsubmit=async ev=>{ev.preventDefault();if(!F.db)return;
+  const title=$("#ftitle").value.trim().slice(0,120),body=$("#fbody").value.trim().slice(0,4000),cat=$("#fcat").value;if(!title||!body)return;
+  const bt=$("#fpost");bt.disabled=true;bt.textContent="Envoi…";
+  try{let img=null;const fl=$("#fimg").files[0];if(fl)img=await shrink(fl);
+    const ref=await F.db.collection("forum").add({title,body,cat,author:F.me,ts:Date.now(),...(img?{img}:{})});
+    $("#fnew").reset();F.cat="";renderCats();openTopic(ref.id);toast("Sujet publié !")}
+  catch(e){toast(e&&e.code==="quota_exceeded"?"Le forum est plein, réessayez plus tard.":"Publication impossible pour le moment.");if(e&&e.code==="invalid_argument"&&!$("#fimg").files[0]){F.canWrite=false;$("#fnew").hidden=true}}
+  bt.disabled=false;bt.textContent="Publier"};
+route();
+}
+</script>
+</body>
+</html>

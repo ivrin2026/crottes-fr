@@ -9,6 +9,14 @@
 
   // Compteur anonyme : aucun identifiant, juste « tel jour, tel événement, +1 »
   window.CROTTES_STAT = ev => { sb.rpc("hit", { ev }).then(() => {}, () => {}); };
+  // IA du Crottoscope : un compte anonyme suffit (créé en silence), le serveur limite les photos par jour.
+  window.CROTTES_IA = async payload => {
+    let { data } = await sb.auth.getSession();
+    if (!data.session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw new Error("http401"); }
+    const { data: o, error } = await sb.functions.invoke("identify", { body: payload });
+    if (error) { const st = error.context && error.context.status; throw new Error(st === 429 ? "rate" : "http" + (st || 0)); }
+    return o;
+  };
 
   const CATS = [["deb", "Débats"], ["id", "Identification"], ["trouv", "Trouvailles"], ["anec", "Anecdotes"], ["hors", "Hors-piste"]];
   const CN = Object.fromEntries(CATS);

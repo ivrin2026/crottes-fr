@@ -1,5 +1,5 @@
 /* Service worker crottes.fr : tout le site en cache pour la montagne sans réseau. */
-const VERSION = "crottes-v16";
+const VERSION = "crottes-v17";
 const CORE = [
  "./",
  "index.html",

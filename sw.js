@@ -1,7 +1,7 @@
 /* Service worker crottes.fr : tout le site en cache pour la montagne sans réseau. */
-const VERSION = "crottes-v21";
+const VERSION = "crottes-v22";
 const CORE = [
-  "forum.js", "vendor/supabase.js",
+  "forum.js", "gallery.js", "vendor/supabase.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
  "./",
  "index.html",
  "config.js",

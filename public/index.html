@@ -235,7 +235,7 @@ footer a{color:var(--yel)}
 .gshare{margin-top:14px;padding:14px;border:2px dashed #4a2e1b;border-radius:14px;background:#fffdf6}
 .gshare h3{margin:0 0 6px}.gshare select,.gshare textarea{width:100%}
 .gpos{border:0;padding:0;margin:10px 0}.gpos legend{font-weight:700}.gpos label{display:block;margin:4px 0}
-.gshare.done{border-style:solid}.gpop img{border-radius:8px}
+.gshare.done{border-style:solid}.ccard.priv{border-style:dashed;opacity:.9}.gpop img{border-radius:8px}
 @media(max-width:700px){.gmap{height:320px}}
 </style>
 </head>
@@ -287,6 +287,7 @@ footer a{color:var(--yel)}
         </div>
       </details>
       <label class="gps"><input type="checkbox" id="gps" checked> Enregistrer la position GPS de la trouvaille</label>
+      <label class="gps"><input type="checkbox" id="keep" checked> Garder mes photos analysées sur crottes.fr, en privé : seuls moi et le fondateur du site les voyons, pour faire progresser la base. Elles ne deviennent publiques que si je touche « Publier ».</label>
       <div class="row">
         <button id="go">Identifier</button>
         <button class="alt" id="reset" type="button">Recommencer</button>
@@ -419,6 +420,7 @@ footer a{color:var(--yel)}
     <p class="lead">Toutes les photos partagées depuis le Crottoscope, avec l'avis de celui qui l'a trouvée et le verdict de l'IA. Pour ajouter la vôtre : prenez une photo, puis touchez « Publier » sous le résultat.</p>
     <div id="gmap" class="gmap" role="region" aria-label="Carte des trouvailles"></div>
     <p class="small" id="gstate" aria-live="polite">Ouverture de la galerie…</p>
+    <label class="gps" id="gpriv" hidden><input type="checkbox"> <span></span></label>
     <div class="cgrid" id="ggrid"></div>
   </div>
 </section>
@@ -686,10 +688,16 @@ async function askAI(f){
     o=await r.json()}
   o.mode="ia";return o;
 }
+function keepFind(f){
+  if(!window.CROTTES_GAL||!$("#keep").checked||f.kept||f.shared||!f.blob)return;
+  window.CROTTES_GAL.keep(f).then(k=>{if(!k)return;f.kept=k;return putFind(f)}).catch(()=>{});
+}
+$("#keep").checked=localStorage.getItem("crottes-keep")!=="non";
+$("#keep").addEventListener("change",e=>localStorage.setItem("crottes-keep",e.target.checked?"oui":"non"));
 let pumping=false;
 async function pump(){
   if(pumping||!navigator.onLine||!API)return;pumping=true;let n=0;
-  try{for(const f of await allFinds()){if(f.status!=="pending")continue;try{f.result=await askAI(f);f.status="done";await putFind(f);n++}catch(e){if(e.message==="rate")break}}}
+  try{for(const f of await allFinds()){if(f.status!=="pending")continue;try{f.result=await askAI(f);f.status="done";await putFind(f);keepFind(f);n++}catch(e){if(e.message==="rate")break}}}
   finally{pumping=false}
   if(n){toast(`${n} trouvaille${n>1?"s":""} analysée${n>1?"s":""} par l'IA !`);renderFinds()}
 }
@@ -703,7 +711,7 @@ $("#go").addEventListener("click",async()=>{
   try{await putFind(f)}catch(e){}
   try{
     if(!navigator.onLine||!API)throw new Error("offline");
-    f.result=await askAI(f);f.status="done";await putFind(f).catch(()=>{});show(f.result);
+    f.result=await askAI(f);f.status="done";await putFind(f).catch(()=>{});show(f.result);keepFind(f);
   }catch(e){
     const msg=`<p class="joke">Pas de réseau (ou IA indisponible) : la photo${f.pos?" et sa position sont gardées":" est gardée"} dans « Mes trouvailles ». L'IA l'analysera toute seule au retour du réseau.</p>`;
     if(f.result)show(f.result,msg);else{res.innerHTML=msg+`<p>En attendant, remplissez les indices ci-dessus pour une réponse immédiate avec la clé.</p>`+(window.CROTTES_GAL?window.CROTTES_GAL.panel(f):"");$("#keybox").open=true}

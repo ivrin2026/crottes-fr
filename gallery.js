@@ -91,7 +91,7 @@
     const can = G.me && (G.me === r.author || G.admin);
     const v = r.ai || r.cle || {};
     const pos = r.lat != null ? `<a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=${r.pos_mode === "exact" ? 16 : 13}/${r.lat}/${r.lon}">${POS[r.pos_mode]}</a>${r.alt != null ? ` · ${r.alt} m` : ""}` : POS.none;
-    return `<article class="gcard" id="g-${r.id}"><img src="${url(r.img_path)}" alt="Trouvaille partagée${v.id ? " : crotte de " + e(name(v.id).toLowerCase()) + " selon l'IA" : ""}" loading="lazy">
+    return `<article class="ccard" id="g-${r.id}"><img src="${url(r.img_path)}" alt="Trouvaille partagée${v.id ? " : crotte de " + e(name(v.id).toLowerCase()) + " selon l'IA" : ""}" loading="lazy">
       <div class="gtxt"><div>${verdict(r)}</div>
       <p class="small"><b>Avis de ${who(r)} :</b> ${r.guess ? e(name(r.guess)) : "ne sait pas"}</p>
       ${r.note ? `<p class="msg">${e(r.note)}</p>` : ""}

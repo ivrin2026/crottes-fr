@@ -6,5 +6,6 @@ window.CROTTES_CONFIG = {
   apiUrl: "/api/identify", statsUrl: "/api/event",
   /* Forum de la Crottosphère et compteur : base Supabase gratuite (clé publique, protégée par RLS). */
   supabaseUrl: "https://xofqconypjhtsfrnmkih.supabase.co",
-  supabaseKey: "sb_publishable_yq3BqbmWRG-vy3SeiVfKLw_qr5GYoEU"
+  supabaseKey: "sb_publishable_yq3BqbmWRG-vy3SeiVfKLw_qr5GYoEU",
+  ia: true
 };

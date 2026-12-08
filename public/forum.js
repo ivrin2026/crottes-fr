@@ -7,6 +7,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
 
+  window.CROTTES_DB = sb; // partagé avec gallery.js
   // Compteur anonyme : aucun identifiant, juste « tel jour, tel événement, +1 »
   window.CROTTES_STAT = ev => { sb.rpc("hit", { ev }).then(() => {}, () => {}); };
   // IA du Crottoscope : un compte anonyme suffit (créé en silence), le serveur limite les photos par jour.

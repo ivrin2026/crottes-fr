@@ -15,6 +15,9 @@
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="forum.js"></script>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="gallery.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -224,6 +227,16 @@ footer a{color:var(--yel)}
 .toast.on{opacity:1}
 @media(max-width:820px){.hgrid,.two{grid-template-columns:minmax(0,1fr)}.hero svg.mt{height:35%}}
 @media(max-width:600px){.rrow,.ax{grid-template-columns:7em minmax(0,1fr) 5em;font-size:14px}nav a.l{font-size:14px}}
+.gmap{height:420px;border:3px solid var(--ink,#4a2e1b);border-radius:18px;margin:18px 0 10px;z-index:0}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:12px}
+.gcard{background:#fff;border:2px solid #4a2e1b;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:90px}
+.gcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#efe3cf}
+.gtxt{padding:10px 12px}.gtxt p{margin:6px 0}
+.gshare{margin-top:14px;padding:14px;border:2px dashed #4a2e1b;border-radius:14px;background:#fffdf6}
+.gshare h3{margin:0 0 6px}.gshare select,.gshare textarea{width:100%}
+.gpos{border:0;padding:0;margin:10px 0}.gpos legend{font-weight:700}.gpos label{display:block;margin:4px 0}
+.gshare.done{border-style:solid}.gpop img{border-radius:8px}
+@media(max-width:700px){.gmap{height:320px}}
 </style>
 </head>
 <body>
@@ -233,6 +246,7 @@ footer a{color:var(--yel)}
   <a class="l" href="#gazette" data-v="gazette">Gazette</a>
   <a class="l" href="#quiz" data-v="quiz">Quiz</a>
   <a class="l" href="#fiches" data-v="fiches">Fiches</a>
+  <a class="l" href="#carte" data-v="carte">La carte</a>
   <a class="l" href="#forum" data-v="crottosphere">La Crottosphère</a>
   <a class="l" href="#installer" data-v="installer">Sur mon tél</a>
   <button id="install" class="inst" hidden>Installer l'appli</button>
@@ -285,7 +299,7 @@ footer a{color:var(--yel)}
 <section class="band" id="trouvailles">
   <div class="wrap">
     <h2>Mes trouvailles</h2>
-    <p>Vos photos restent sur votre téléphone avec leur position, même en pleine montagne sans réseau. Dès que le réseau revient, l'IA les analyse toute seule. <span class="small" id="nfinds"></span></p>
+    <p>Vos photos restent sur votre téléphone avec leur position, même en pleine montagne sans réseau. Dès que le réseau revient, l'IA les analyse toute seule. Rien ne part dans <a href="#carte">la galerie publique</a> sans que vous touchiez « Publier ». <span class="small" id="nfinds"></span></p>
     <div class="finds" id="finds"></div>
   </div>
 </section>
@@ -397,6 +411,19 @@ footer a{color:var(--yel)}
 
 </main>
 
+<main class="view" data-v="carte" hidden>
+<section class="band gal" id="carte">
+  <div class="wrap">
+    <span class="sign">Galerie · les trouvailles de la Crottosphère</span>
+    <h2>La carte des crottes</h2>
+    <p class="lead">Toutes les photos partagées depuis le Crottoscope, avec l'avis de celui qui l'a trouvée et le verdict de l'IA. Pour ajouter la vôtre : prenez une photo, puis touchez « Publier » sous le résultat.</p>
+    <div id="gmap" class="gmap" role="region" aria-label="Carte des trouvailles"></div>
+    <p class="small" id="gstate" aria-live="polite">Ouverture de la galerie…</p>
+    <div class="ggrid" id="ggrid"></div>
+  </div>
+</section>
+</main>
+
 <main class="view" data-v="crottosphere" hidden>
 <section class="band forum" id="forum">
   <div class="wrap">
@@ -450,7 +477,7 @@ footer a{color:var(--yel)}
     <h2>Bientôt sur crottes.fr</h2>
     <p>Le site est jeune, comme une crotte du matin. Voici ce qui arrive :</p>
     <div class="sgrid">
-      <div><b>La carte des crottes</b>Vos trouvailles ont déjà leur position GPS. Bientôt, toutes celles de la Crottosphère sur une carte, pour savoir où passent les chamois de votre vallée.</div>
+      <div><b>Les défis du mois</b>Une espèce à trouver chaque mois dans votre massif, avec un classement des meilleurs crottologues de terrain.</div>
       <div><b>Les votes de la Crottosphère</b>Sur le forum, votez pour la bonne identification d'une photo et devenez Crottologue émérite de votre massif.</div>
       <div><b>La base qui grandit</b>Ajoutez des espèces, des photos de référence et vos anecdotes, relues par la communauté.</div>
     </div>
@@ -598,7 +625,7 @@ file.addEventListener("change",()=>prep(file.files[0]));
 drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});
 drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");prep(e.dataTransfer.files[0])});
-$("#reset").addEventListener("click",()=>{blob=null;file.value="";drop.querySelector("img")?.remove();res.hidden=true;["#kf","#kt","#kc","#kl"].forEach(s=>$(s).value="")});
+$("#reset").addEventListener("click",()=>{blob=null;CUR=null;file.value="";drop.querySelector("img")?.remove();res.hidden=true;["#kf","#kt","#kc","#kl"].forEach(s=>$(s).value="")});
 const hints=()=>({f:$("#kf").value,t:$("#kt").value,c:$("#kc").value,l:$("#kl").value});
 function keyScore(h){
   const w={f:3,t:2,c:2,l:1};
@@ -627,7 +654,19 @@ function resultHTML(o){
   <p class="joke">${esc(o.blague||JOKES[Math.floor(Math.random()*JOKES.length)])}</p>
   <div class="row"><button type="button" data-see="${a.id}">Voir la fiche</button><button type="button" class="alt" data-share="${a.id}" data-conf="${conf}">Partager</button></div>`;
 }
-function show(o,extra=""){res.innerHTML=resultHTML(o)+extra+`<p class="small">Une hypothèse, pas une certitude : pour le loup et le lynx, seule une analyse ADN fait foi.</p>`;res.hidden=false}
+let CUR=null;
+function show(o,extra=""){res.innerHTML=resultHTML(o)+extra+`<p class="small">Une hypothèse, pas une certitude : pour le loup et le lynx, seule une analyse ADN fait foi.</p>`+(window.CROTTES_GAL&&CUR?window.CROTTES_GAL.panel(CUR):"");res.hidden=false}
+res.addEventListener("click",async e=>{
+  const pub=e.target.closest("[data-gpub]"),un=e.target.closest("[data-gun]");
+  if(!(pub||un)||!CUR||!window.CROTTES_GAL)return;
+  const b=pub||un;b.disabled=true;
+  try{
+    if(pub){const m=res.querySelector('input[name="gmode"]:checked');CUR.shared=await window.CROTTES_GAL.share(CUR,{guess:$("#gguess").value,note:$("#gnote").value.trim(),mode:m?m.value:"none"});toast("Publiée dans la galerie, merci pour la science !")}
+    else{await window.CROTTES_GAL.unshare(CUR.shared);delete CUR.shared;toast("Retirée de la galerie.")}
+    await putFind(CUR).catch(()=>{});
+    const p=res.querySelector(".gshare");if(p)p.outerHTML=window.CROTTES_GAL.panel(CUR);renderFinds();
+  }catch(err){toast(err&&err.message&&/Doucement/.test(err.message)?err.message:"Publication impossible pour le moment. Réessayez avec du réseau.");b.disabled=false}
+});
 document.addEventListener("click",async e=>{
   const see=e.target.closest("[data-see]"),sh=e.target.closest("[data-share]");
   if(see){filt="tous";$("#q").value="";document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f==="tous"));renderCards();const c=$("#f-"+see.dataset.see);c.classList.add("hl");c.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>c.classList.remove("hl"),3000)}
@@ -656,16 +695,17 @@ async function pump(){
 $("#go").addEventListener("click",async()=>{
   if(busy)return;
   const h=hints(),k=keyScore(h);
+  CUR=null;
   if(!blob){if(!k){toast("Ajoutez une photo ou au moins un indice.");$("#keybox").open=true;return}show({mode:"cle",id:k[0].id,p:k[0].p,alts:k.slice(1)});return}
   busy=true;$("#go").disabled=true;res.hidden=false;res.innerHTML=`<p class="sniff"><i></i>On note la position et on renifle…</p>`;
-  const f={id:Date.now().toString(36),date:Date.now(),blob,hints:h,pos:await getPos(),status:"pending",result:k?{mode:"cle",id:k[0].id,p:k[0].p,alts:k.slice(1)}:null};
+  const f={id:Date.now().toString(36),date:Date.now(),blob,hints:h,pos:await getPos(),status:"pending",result:k?{mode:"cle",id:k[0].id,p:k[0].p,alts:k.slice(1)}:null};CUR=f;
   try{await putFind(f)}catch(e){}
   try{
     if(!navigator.onLine||!API)throw new Error("offline");
     f.result=await askAI(f);f.status="done";await putFind(f).catch(()=>{});show(f.result);
   }catch(e){
     const msg=`<p class="joke">Pas de réseau (ou IA indisponible) : la photo${f.pos?" et sa position sont gardées":" est gardée"} dans « Mes trouvailles ». L'IA l'analysera toute seule au retour du réseau.</p>`;
-    if(f.result)show(f.result,msg);else{res.innerHTML=msg+`<p>En attendant, remplissez les indices ci-dessus pour une réponse immédiate avec la clé.</p>`;$("#keybox").open=true}
+    if(f.result)show(f.result,msg);else{res.innerHTML=msg+`<p>En attendant, remplissez les indices ci-dessus pour une réponse immédiate avec la clé.</p>`+(window.CROTTES_GAL?window.CROTTES_GAL.panel(f):"");$("#keybox").open=true}
   }finally{busy=false;$("#go").disabled=false;renderFinds()}
 });
 const fmt=d=>new Date(d).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
@@ -673,14 +713,14 @@ async function renderFinds(){
   let L=[];try{L=(await allFinds()).sort((a,b)=>b.date-a.date)}catch(e){}
   $("#nfinds").textContent=L.length?`${L.length} trouvaille${L.length>1?"s":""}, ${L.filter(f=>f.status==="pending").length} en attente d'IA`:"";
   $("#finds").innerHTML=L.length?L.map(f=>{const a=f.result&&A.find(x=>x.id===f.result.id);const u=URL.createObjectURL(f.blob);
-    return `<article class="find"><img src="${u}" alt="Photo de la trouvaille"><div><b>${a?esc(a.n):"À identifier"}</b> ${f.status==="pending"?`<span class="tag">en attente d'IA</span>`:`<span class="tag ok">IA ${Math.round(f.result?.p||0)} %</span>`}
+    return `<article class="find"><img src="${u}" alt="Photo de la trouvaille"><div><b>${a?esc(a.n):"À identifier"}</b> ${f.status==="pending"?`<span class="tag">en attente d'IA</span>`:`<span class="tag ok">IA ${Math.round(f.result?.p||0)} %</span>`}${f.shared?` <span class="tag ok">dans la galerie</span>`:""}
     <div class="small">${fmt(f.date)}${f.pos?` · <a href="https://www.openstreetmap.org/?mlat=${f.pos.lat}&mlon=${f.pos.lon}#map=16/${f.pos.lat}/${f.pos.lon}">${f.pos.lat}, ${f.pos.lon}</a>${f.pos.alt!=null?` · ${f.pos.alt} m`:""}`:" · sans position"}</div>
     <div class="row"><button type="button" class="alt" data-open="${f.id}">Voir</button><button type="button" class="alt" data-del="${f.id}">Supprimer</button></div></div></article>`}).join(""):`<p class="small">Aucune trouvaille pour l'instant. Vos photos, leur position et le verdict de l'IA s'afficheront ici, même sans réseau.</p>`;
 }
 $("#finds").addEventListener("click",async e=>{
   const o=e.target.closest("[data-open]"),d=e.target.closest("[data-del]");
   const L=await allFinds();
-  if(o){const f=L.find(x=>x.id===o.dataset.open);if(f){if(f.result)show(f.result,f.status==="pending"?`<p class="small">Résultat provisoire de la clé. L'IA passera dès que le réseau revient.</p>`:"");else{res.hidden=false;res.innerHTML=`<p>En attente de l'IA.</p>`}$("#crottoscope").scrollIntoView({behavior:"smooth"})}}
+  if(o){const f=L.find(x=>x.id===o.dataset.open);if(f){CUR=f;if(f.result)show(f.result,f.status==="pending"?`<p class="small">Résultat provisoire de la clé. L'IA passera dès que le réseau revient.</p>`:"");else{res.hidden=false;res.innerHTML=`<p>En attente de l'IA.</p>`}$("#crottoscope").scrollIntoView({behavior:"smooth"})}}
   if(d){await delFind(d.dataset.del);renderFinds()}
 });
 window.addEventListener("online",()=>{toast("Réseau retrouvé. On analyse vos trouvailles.");pump()});
@@ -741,6 +781,7 @@ function route(){
   else if(changed||!el)scrollTo(0,0);
   else scrollTo(0,0);
   if(v.dataset.v==="crottosphere")forumInit();
+  if(v.dataset.v==="carte"){if(window.CROTTES_GAL)window.CROTTES_GAL.open();else $("#gstate").textContent="La galerie s'ouvre bientôt."}
 }
 addEventListener("hashchange",route);
 

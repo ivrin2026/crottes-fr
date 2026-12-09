@@ -10,6 +10,16 @@
   window.CROTTES_DB = sb; // partagé avec gallery.js
   // Compteur anonyme : aucun identifiant, juste « tel jour, tel événement, +1 »
   window.CROTTES_STAT = ev => { sb.rpc("hit", { ev }).then(() => {}, () => {}); };
+  // Compteur public « X crottologues sont passés par ici »
+  setTimeout(async () => {
+    const el = document.getElementById("pubcount"); if (!el) return;
+    try {
+      const { data } = await sb.rpc("public_counts"); if (!data || !data.crottologues) return;
+      const fr = n => Number(n).toLocaleString("fr-FR");
+      el.textContent = `${fr(data.crottologues)} crottologue${data.crottologues > 1 ? "s sont passés" : " est passé"} par ici` + (data.photos ? ` · ${fr(data.photos)} crotte${data.photos > 1 ? "s" : ""} analysée${data.photos > 1 ? "s" : ""}` : "");
+      el.hidden = false;
+    } catch (e) {}
+  }, 1200);
   // IA du Crottoscope : un compte anonyme suffit (créé en silence), le serveur limite les photos par jour.
   window.CROTTES_IA = async payload => {
     let { data } = await sb.auth.getSession();

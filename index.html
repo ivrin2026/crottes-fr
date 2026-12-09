@@ -55,6 +55,7 @@ nav{position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero h1{color:var(--yel)}}
 .hero p.lead{font-size:18px;max-width:34em;margin:16px 0 0}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.facts .pub{background:#f4c430;border-color:#4a2e1b}
 .facts span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
 .tool{background:var(--card);border:2px solid var(--brown);border-radius:22px;padding:clamp(16px,2.4vw,26px);box-shadow:8px 8px 0 var(--brown)}
 :root[data-theme=dark] .tool{border-color:var(--yel);box-shadow:8px 8px 0 #000}
@@ -268,7 +269,7 @@ footer a{color:var(--yel)}
       <span class="sign">Sentier des crottes · 0 h 05</span>
       <h1>Un vrai site de merde, pour une fois</h1>
       <p class="lead">En montagne, en forêt ou au fond du jardin, une crotte vous barre le chemin. Prenez-la en photo (pas en main), notre IA renifle pour vous et vous dit qui est passé avant vous. Les blagues sont nulles, les infos sont vérifiées.</p>
-      <div class="facts"><span id="nb">36 espèces</span><span>Montagne, forêt, jardin, bord de l'eau</span><span>Clé de détermination</span><span>Zéro odeur</span></div>
+      <div class="facts"><span class="pub" id="pubcount" hidden></span><span id="nb">36 espèces</span><span>Montagne, forêt, jardin, bord de l'eau</span><span>Clé de détermination</span><span>Zéro odeur</span></div>
     </div>
 
     <section class="tool" id="crottoscope" aria-labelledby="ct">
@@ -749,6 +750,7 @@ const STATS=(window.CROTTES_CONFIG||{}).statsUrl||"";
 function stat(ev){if(window.CROTTES_STAT)return window.CROTTES_STAT(ev);if(!STATS)return;try{const d=JSON.stringify({ev});if(!(navigator.sendBeacon&&navigator.sendBeacon(STATS,new Blob([d],{type:"application/json"}))))fetch(STATS,{method:"POST",headers:{"content-type":"application/json"},body:d,keepalive:true}).catch(()=>{})}catch(e){}}
 function once(key,ev,daily){try{const today=new Date().toISOString().slice(0,10),v=localStorage.getItem(key);if(daily?v===today:v)return;localStorage.setItem(key,daily?today:"1");stat(ev)}catch(e){}}
 window.addEventListener("appinstalled",()=>{once("st_inst","install");$("#install").hidden=true});
+once("st_dev","device");
 if(STANDALONE){once("st_first","first_open");once("st_open","open_day",true)}else once("st_visit","visit_day",true);
 try{$("#gps").checked=localStorage.getItem("gps")!=="0";$("#gps").addEventListener("change",()=>localStorage.setItem("gps",$("#gps").checked?"1":"0"))}catch(e){}
 /* ---------- Quiz ---------- */
